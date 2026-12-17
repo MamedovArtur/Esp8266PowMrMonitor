@@ -12,12 +12,12 @@ Use the inverter’s WiFi/RS232 interface through the MAX3232. Connect the
 inverter cable to the RS232 side of the converter. Never connect RS232 directly
 to GPIO.
 
-| From | To |
+| HW-364B | MAX3232 |
 |---|---|
-| HW-364B `3V3` | MAX3232 `VCC` |
-| HW-364B `GND` | MAX3232 `GND` |
-| HW-364B `D1 / GPIO5` (TX) | MAX3232 `T1IN / DIN1` |
-| MAX3232 `R1OUT / ROUT1` | HW-364B `D2 / GPIO4` (RX) |
+| `3V3` | `VCC` |
+| `GND` | `GND` |
+| `D1 / GPIO5` (TX) | `T1IN / DIN1` |
+| `D2 / GPIO4` (RX) | `R1OUT / ROUT1` |
 
 For passive listening, leave the converter’s RS232 transmitter disconnected.
 Power the board via MicroUSB for the first test.
