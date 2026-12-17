@@ -74,6 +74,7 @@ void configure() {
       number("slave", 1, 247, next.slave) &&
       number("mqttPort", 1, 65535, next.mqttPort) &&
       number("poll", 0, 1, next.poll) &&
+      number("profile", 0, Profile::count - 1, next.profile) &&
       number("displayMode", HomeOnly, ButtonOnly, next.displayMode) &&
       number("simulationMode", Simulation::Off, Simulation::Blackout,
              next.simulationMode);
@@ -141,6 +142,7 @@ void startWeb() {
     if (!authorized()) return;
     auto &d = responseJson();
     d["fresh"] = uart.fresh;
+    d["writable"] = uart.writable();
     d["status"] = uart.status;
     d["setting"] = uart.setting;
     d["target"] = uart.target;
@@ -157,6 +159,7 @@ void startWeb() {
   });
   http.on("/api/inverter", HTTP_POST, [] {
     if (!authorized(true)) return;
+    if (!uart.writable()) { http.send(403, "text/plain", "Read-only profile"); return; }
     unsigned args[3];
     unsigned i = 0;
     for (const char *key : {"setting", "expected", "value"}) {
@@ -199,7 +202,9 @@ void startWeb() {
     for (int i = 0; i < MetricCount; i++)
       m[keys[i]] = readings.v[i];
     clockFields(d);
-    d["model"] = cfg.c.model;
+    d["model"] = simulated ? "Simulation" : uart.model();
+    d["profile"] = cfg.c.profile;
+    d["identified"] = uart.identified();
     d["inverter_firmware"] = nullptr;
     jsonReply(d);
   });
@@ -287,6 +292,9 @@ void startWeb() {
     d["baud"] = c.baud;
     d["slave"] = c.slave;
     d["poll"] = c.poll;
+    d["profile"] = c.profile;
+    auto profiles = d.createNestedArray("profiles");
+    for (auto name : Profile::names) profiles.add(name);
     d["displayMode"] = c.displayMode;
     d["simulationEnabled"] = c.simulationMode != Simulation::Off ? 1 : 0;
     d["simulationMode"] = c.simulationMode;

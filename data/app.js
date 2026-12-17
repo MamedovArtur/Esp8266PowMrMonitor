@@ -135,6 +135,10 @@ words("grid_seconds load_wh charge_wh discharge_wh discoveryPrefix",
   "Grid present, s|Load energy, Wh|Charge energy, Wh|Discharge energy, Wh|MQTT discovery prefix");
 words("noSamples","Нет данных за период","Немає даних за період","No data in this period");
 words("linkStatus","Связь","Зв’язок","Connection");
+words("profile autoProfile genericProfile profileHelp readOnly identified manualProfile",
+  "Профиль инвертора|Автоопределение|WiFi-VM · общий|Для автоопределения включите опрос. Если инвертор не сообщает модель, используется общий профиль.|Только чтение. Запись доступна при ручном выборе POW-HVM4.2K-24V-E для этой модели.|Определено автоматически|Выбрано вручную",
+  "Профіль інвертора|Автовизначення|WiFi-VM · загальний|Для автовизначення ввімкніть опитування. Якщо інвертор не повідомляє модель, діє загальний профіль.|Лише читання. Запис доступний за ручного вибору POW-HVM4.2K-24V-E для цієї моделі.|Визначено автоматично|Вибрано вручну",
+  "Inverter profile|Auto-detect|WiFi-VM · generic|Enable polling for detection. If the inverter provides no known model, the generic profile applies.|Read only. To write to a POW-HVM4.2K-24V-E, select that model manually.|Auto-detected|Selected manually");
 const language = ["ru", "uk", "en"];
 let pairing = false, passwordSet = false, expiresAt = 0;
 let lang = localStorage.lang || "ru",
@@ -383,7 +387,9 @@ function render() {
     el("h2", t(group), card);
     const dl = el("dl", null, card);
     for (const k of fields.split(" ")) {
-      const reading = k === "linkStatus" ? t(link) : m[k] ?? state[k];
+      let reading = k === "linkStatus" ? t(link) : m[k] ?? state[k];
+      if (k === "model" && state.build !== "simulation" && state.profile != null)
+        reading += " · " + t(state.identified ? "identified" : state.profile ? "manualProfile" : "autoProfile");
       if (group === "inverter" && reading == null && !["output_v", "output_hz"].includes(k)) continue;
       pair(dl, k, reading);
     }
@@ -433,10 +439,11 @@ function renderInverter() {
         el("option", inverterValue(key, v), select).value = v;
     }
     form.querySelector("strong").textContent = inverterValue(key, current);
-    select.disabled = sendingInv || !data?.fresh || current == null || data.status === "pending";
+    select.disabled = sendingInv || !data?.writable || !data?.fresh || current == null || data.status === "pending";
     form.querySelector("button").disabled = select.disabled || !select.value || Number(select.value) === current;
   });
   const status = [];
+  if (data?.writable === false) status.push(t("readOnly"));
   if (!data?.fresh) status.push(t("invOffline"));
   if (data && data.status !== "idle")
     status.push(t(invKeys[data.setting]) + " → " + inverterValue(data.setting, data.target) + " · " + t(data.status));
@@ -521,6 +528,7 @@ function addField(container, key, cfg) {
   const label = el("label", null, container);
   el("span", t(key), label);
   const choices =
+    key === "profile" ? ["autoProfile", "genericProfile", ...cfg.profiles.slice(2)] :
     key === "simulationMode"
       ? ["off", "day", "mains", "blackout"]
       : key === "displayMode"
@@ -595,6 +603,7 @@ async function loadConfig(cfg) {
     ["wifiSettings", "wifi", ["ssid", "wifiPass"]],
     ["account", "person", ["admin", "repeatPassword"]],
     ["deviceSettings", "sliders", ["displayMode", "baud", "slave", "poll"]],
+    ...(cfg.profiles ? [["profile", "sliders", ["profile"]]] : []),
     ["testModes", "sliders", ["simulationMode"]],
     ["MQTT", "sliders", ["broker", "mqttPort", "user", "mqttPass", "prefix", "discoveryPrefix", "model"]],
   ];
@@ -608,6 +617,14 @@ async function loadConfig(cfg) {
     const output = el("output");
     output.setAttribute("aria-live", "polite");
     for (const key of fields) {
+      if (key === "profile") {
+        const field = addField(form, key, cfg);
+        el("small", t("profileHelp"), form);
+        const note = el("small", t("readOnly"), form);
+        field.onchange = () => { note.hidden = field.value === "2"; };
+        field.onchange();
+        continue;
+      }
       if (key === "admin") {
         el("small", t("passwordHint"), form);
         if (pairing && passwordSet) el("small", t("keepPassword"), form);

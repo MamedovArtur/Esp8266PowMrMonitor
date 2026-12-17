@@ -116,6 +116,10 @@ int main() {
   pairDevice();
   assert(http.status == 200 && cfg.begin());
   assert(!strcmp(cfg.c.admin, "new-password") && !strcmp(cfg.c.broker, "broker.example"));
-  assert(!*cfg.c.legacyName && !cfg.c.legacyAuth && !*cfg.c.wifiPass);
+  assert(!*cfg.c.legacyName && !cfg.c.legacyAuth && !cfg.c.profile && !*cfg.c.wifiPass);
+  cfg.c.profile = Profile::Hvm42E;
+  assert(cfg.save(cfg.c) && cfg.begin() && cfg.c.profile == Profile::Hvm42E);
+  cfg.c.profile = Profile::count;
+  assert(!cfg.save(cfg.c) && cfg.begin() && cfg.c.profile == Profile::Hvm42E);
   puts("PASS pairing, timeout, interface isolation, password checks and v0.4 migration");
 }

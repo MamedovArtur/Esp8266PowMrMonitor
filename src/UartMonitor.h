@@ -1,6 +1,6 @@
 #pragma once
 #include "Diagnostics.h"
-#include "InverterProtocol.h"
+#include "InverterProfile.h"
 #include <SoftwareSerial.h>
 #include <string.h>
 class UartMonitor {
@@ -11,6 +11,9 @@ class UartMonitor {
   uint32_t sent = 0, lastByte = 0, period = 3000;
   unsigned gap = 20;
 
+  bool probeDue = false, probing = false;
+  uint8_t selected = Profile::Auto, resolved = Profile::Generic;
+  uint32_t probeSent = 0;
   enum Phase { Idle, Preflight, SendWrite, Echo, Verify };
   Phase phase = Idle;
   uint16_t expected = 0;
@@ -26,8 +29,11 @@ public:
   unsigned setting = 0, target = 0;
   const char *status = "idle";
   bool pending() const { return phase != Idle; }
+  const char *model() const { return Profile::names[resolved]; }
+  bool identified() const { return selected == Profile::Auto && resolved > Profile::Generic; }
+  bool writable() const { return active && selected == Profile::Hvm42E; }
   bool submit(unsigned key, unsigned old, unsigned value) {
-    if (!active || !fresh || pending() || key >= Rtu::settingCount ||
+    if (!writable() || !fresh || pending() || key >= Rtu::settingCount ||
         !Rtu::settings[key].allows(value) || values[key] != old || value == old)
       return false;
     setting = key;
@@ -40,8 +46,11 @@ public:
   }
   bool fresh = false;
   Diagnostics stats;
-  void begin(unsigned baud, uint8_t slave, bool poll) {
+  void begin(unsigned baud, uint8_t slave, bool poll, uint8_t profile = Profile::Auto) {
     active = poll;
+    selected = profile < Profile::count ? profile : Profile::Generic;
+    resolved = selected == Profile::Auto ? Profile::Generic : selected;
+    probeDue = active && selected == Profile::Auto;
     id = slave;
     gap = 40000 / baud + 4;
     port.begin(baud, SWSERIAL_8N1, 4, poll ? 5 : -1, false, 128, 512);
@@ -59,7 +68,10 @@ public:
     }
     if (used && now - lastByte >= gap) {
       stats.capture(frame, used);
-      if (waiting && phase == Echo) {
+      if (probing) {
+        if (!overflow) resolved = Profile::match(frame, used, id);
+        probing = false;
+      } else if (waiting && phase == Echo) {
         if (!overflow && used == 8 && !memcmp(frame, command, 8))
           phase = Verify;
         else
@@ -97,6 +109,7 @@ public:
       used = 0;
       overflow = false;
     }
+    if (probing && now - probeSent >= 1100) probing = false;
     if (waiting && now - sent >= 1100) {
       stats.timeout++;
       if (phase == Echo || phase == Verify)
@@ -110,7 +123,18 @@ public:
     }
     if (pending() && now - queuedAt > 6000)
       finish("unconfirmed");
-    if (active && !waiting && !used && (pending() || now - sent >= period) &&
+    // Use the idle interval after a good FC03 reply. A missing optional
+    // identification reply must not affect FC03 timeout or retry statistics.
+    if (probeDue && fresh && !waiting && !used && now - lastByte >= gap &&
+        now - sent < 1500) {
+      uint8_t q[7];
+      Profile::identify(id, q);
+      port.write(q, sizeof q);
+      probeDue = false;
+      probing = true;
+      probeSent = now;
+    }
+    if (active && !probing && !waiting && !used && (pending() || now - sent >= period) &&
         now - lastByte >= gap) {
       uint8_t q[8];
       if (phase == SendWrite) {

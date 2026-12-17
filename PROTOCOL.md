@@ -2,8 +2,13 @@
 
 **EN** · [RU](docs/ru/protocol.md) · [UA](docs/uk/protocol.md) · [Home](README.md)
 
-The POW-HVM4.2K-24V-E uses RS232. The table describes the published WiFi-VM
-implementation. Verify compatibility with your E revision on the bench.
+All [inverter profiles](README.md#inverter-compatibility) share the WiFi-VM
+read request. In Auto, after the first good FC03 reply the monitor sends one
+[Modbus identification request][id] (43/14, individual access 04, ModelName 05).
+Only an exact name with valid framing and CRC counts as a match. An exception
+or timeout leaves the normal polling interval unchanged.
+
+[id]: https://www.modbus.org/docs/Modbus_Application_Protocol_V1_1b3.pdf#page=43
 
 **TX is off by default.** The diagnostic image always listens passively. You can
 inspect up to 96 raw bytes in hex. A passive FC03 response omits the starting
@@ -60,13 +65,12 @@ charging. Positive grid voltage and frequency together indicate grid presence.
 This estimate cannot establish the bypass relay state.
 
 Fault masks, BMS state, MPPT, active source, temperatures, firmware version, and
-active input power remain undecoded. The API returns `null` for them. You set
-the model name. Simulation has a separate mode indicator.
+active input power remain undecoded. The API returns `null` for them. Simulation has a separate mode indicator.
 
 ## Check compatibility
 
-1. Capture the stock module’s request and response on the verified lines of port
-   14. Record the revision, dongle markings, speed, framing, and LCD readings.
+1. Capture the stock module’s request and response on the verified RS232 lines.
+   Record the revision, dongle markings, speed, framing, and LCD readings.
 2. Compare slave ID, function, address, length, byte order, and CRC. For a text
    protocol or a different register map or range, keep passive mode and add a
    separate profile based on manufacturer documentation.

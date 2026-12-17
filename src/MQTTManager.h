@@ -45,7 +45,14 @@ public:
     return oldPrefix.length() && cleanup >= 2;
   }
   void migrationSaved() { oldPrefix = ""; }
-  void begin(const MonitorConfig &c, bool sim) {
+  void updateProfile(const MonitorConfig &c, const char *name) {
+    if (!*c.broker) return;
+    // Preserve custom MQTT labels. Older releases prefilled the test model.
+    model = !strcmp(c.model, Profile::names[Profile::Hvm42E]) ||
+            !strcmp(c.model, Profile::names[Profile::Generic]) ? name : c.model;
+    announcePending = true;
+  }
+  void begin(const MonitorConfig &c, bool sim, const char *name) {
     if (!*c.broker)
       return;
     simulation = sim;
@@ -57,7 +64,7 @@ public:
     availability = base + "/availability";
     discovery = c.discoveryPrefix;
     oldPrefix = c.previousDiscovery;
-    model = c.model;
+    updateProfile(c, name);
     birth = discovery + "/status";
     mqtt.setServer(c.broker, c.mqttPort)
         .setClientId(clientId.c_str())

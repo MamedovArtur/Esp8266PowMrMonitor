@@ -81,6 +81,20 @@ unchecked and checked settings map to None and Day respectively.
 button) on the same endpoint. Older configurations default to 1 on upgrade.
 Changes apply after saving and restarting.
 
+## Inverter profile
+
+`GET /api/config` returns `profiles` and the selected index `profile`.
+POST the index to the same route. Index 0 selects automatic detection, 1
+selects generic WiFi-VM, and 2 selects POW-HVM4.2K-24V-E. In `/api/state`,
+`model` reports the active name and `identified` marks an exact automatic
+match. Custom MQTT model labels override the discovered name in Home Assistant.
+
+Check `writable` in `GET /api/inverter`. Writes require profile 2 and active
+polling. Other profiles return HTTP 403. For this revision, settings 5 and 6
+(programs 02 and 11) each accept 10–90 A in 10 A steps. The grid charger
+also respects the total limit. Check battery and BMS limits before changing
+either value.
+
 ## MQTT
 
 The monitor connects to the configured local broker over TCP. The default prefix

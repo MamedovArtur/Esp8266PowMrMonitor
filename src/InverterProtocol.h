@@ -32,8 +32,8 @@ struct Setting {
 constexpr Setting settings[] = {
     {5002, 4535, 1, 0, 1, 1}, {5007, 4535, 32, 0, 1, 1},
     {5009, 4535, 128, 0, 1, 1}, {5017, 4536, 0, 1, 3, 1},
-    {5018, 4537, 0, 0, 2, 1}, {5022, 4541, 0, 10, 80, 10},
-    {5024, 4543, 0, 10, 60, 10}};
+    {5018, 4537, 0, 0, 2, 1}, {5022, 4541, 0, 10, 90, 10},
+    {5024, 4543, 0, 10, 90, 10}};
 constexpr unsigned settingCount = sizeof(settings) / sizeof(settings[0]);
 inline void writeSetting(uint8_t id, const Setting &s, uint8_t value, uint8_t (&p)[8]) {
   p[0] = id;

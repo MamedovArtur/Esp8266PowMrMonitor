@@ -9,10 +9,12 @@ from zoneinfo import ZoneInfo
 import argparse
 import base64
 import json
+import re
 import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+PROFILES = re.findall(r'"([^"]+)"', (ROOT / "src/InverterProfile.h").read_text().split("names[] = {")[1].split("};")[0])
 FIELDS = "load_w battery_v battery_a_calc soc charge_w_calc grid_present_calc inverter_c grid_v pv_w".split()
 
 
@@ -33,6 +35,8 @@ class Preview(BaseHTTPRequestHandler):
                 metrics = json.loads(data)["metrics"]
                 app.samples.append([now] + [metrics[k] for k in FIELDS])
             state = json.loads(data)
+            state.update(profile=app.profile, identified=False,
+                         model="Simulation" if app.scene else PROFILES[app.profile or 1])
             state.update(unix=int(time.time()), last_sync=app.epoch, time_source="browser")
             self.reply(json.dumps(state).encode(), "application/json")
         elif urlsplit(self.path).path in ("/api/history", "/history.csv"):
@@ -65,7 +69,7 @@ class Preview(BaseHTTPRequestHandler):
             csv = "".join(",".join("" if v is None else str(v) for v in row) + "\n" for row in rows)
             self.reply(csv.encode(), "text/csv")
         elif self.path == "/api/inverter":
-            self.reply(b'{"fresh":false,"status":"idle","settings":[]}', "application/json")
+            self.reply(b'{"fresh":false,"writable":false,"status":"idle","settings":[]}', "application/json")
         elif self.path == "/api/diagnostics":
             self.reply(json.dumps(dict(build="simulation" if app.scene else "monitor", uart="off", uptime_s=now)).encode(), "application/json")
         elif self.path == "/api/config":
@@ -73,7 +77,7 @@ class Preview(BaseHTTPRequestHandler):
             if app.pairing:
                 config["secondsLeft"] = max(0, 300 - now)
             else:
-                config.update(hostname="localhost", poll=0, simulationMode=app.scene)
+                config.update(profiles=PROFILES, profile=app.profile, hostname="localhost", poll=0, simulationMode=app.scene)
             self.reply(json.dumps(config).encode(), "application/json")
         elif self.path == "/api/networks":
             self.reply(b'{"ssids":[],"pending":false}', "application/json")
@@ -123,6 +127,13 @@ class Preview(BaseHTTPRequestHandler):
             app.password = password
             self.reply(b"{}", "application/json")
             return
+        if set(fields) == {b"profile"}:
+            if fields[b"profile"] not in [[str(i).encode()] for i in range(len(PROFILES))]:
+                self.send_error(400)
+                return
+            app.profile = int(fields[b"profile"][0])
+            self.reply(b"{}", "application/json")
+            return
         if set(fields) != {b"simulationMode"}:
             self.send_error(405)
             return
@@ -144,6 +155,7 @@ if __name__ == "__main__":
         subprocess.run(["g++","-std=c++17",str(ROOT/"tools/sim_snapshot.cpp"),"-o",server.generator],check=True)
         server.pairing = args.pair
         server.password = b"" if args.pair else b"demo-only"
+        server.profile = 0
         server.scene = 0
         server.samples = deque(maxlen=120)
         server.epoch=int(time.time())

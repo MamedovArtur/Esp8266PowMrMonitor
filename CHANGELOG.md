@@ -16,6 +16,18 @@
 
 ### Security
 
+## [0.6.0] - 2026-12-17
+
+### Breaking changes
+
+- [Inverter profiles](README.md#inverter-compatibility) default to read-only
+  automatic detection after upgrade. To restore writes on POW-HVM4.2K-24V-E,
+  update the dashboard and select the exact model manually.
+
+### Changed
+
+- Both total and grid charging current settings now offer 10–90 A in 10 A steps.
+
 ## [0.5.0] - 2026-12-17
 
 ### Breaking changes

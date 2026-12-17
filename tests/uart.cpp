@@ -4,9 +4,18 @@
 #include <iostream>
 uint32_t mockClock = 0;
 int main() {
+  for (unsigned key : {5u, 6u}) {
+    const auto &setting = Rtu::settings[key];
+    for (unsigned a = 0; a <= 120; ++a)
+      assert(setting.allows(a) == (a >= 10 && a <= 90 && a % 10 == 0));
+    uint8_t command[8];
+    Rtu::writeSetting(5, setting, 90, command);
+    assert(command[1] == 6 && command[2] * 256 + command[3] == (key == 5 ? 5022 : 5024));
+    assert(command[4] == 0 && command[5] == 90 && Rtu::crc(command, 8) == 0);
+  }
   UartMonitor u;
   InverterData d;
-  u.begin(2400, 5, true);
+  u.begin(2400, 5, true, Profile::Hvm42E);
   mockClock = 3000;
   u.tick(d);
   assert(transmitted.size() == 8);
@@ -77,6 +86,56 @@ int main() {
   mockClock += 1101;
   u.tick(d);
   assert(!strcmp(u.status, "unconfirmed") && afterWrite == transmitted.size());
+  auto response = [](const char *model) {
+    std::vector<uint8_t> bytes{5, 43, 14, 4, 0x82, 0, 0, 1, 5, uint8_t(strlen(model))};
+    bytes.insert(bytes.end(), model, model + strlen(model));
+    auto checksum = Rtu::crc(bytes.data(), bytes.size());
+    bytes.push_back(checksum);
+    bytes.push_back(checksum >> 8);
+    return bytes;
+  };
+  for (unsigned i = Profile::Hvm42E; i < Profile::count; ++i) {
+    auto reply = response(Profile::names[i]);
+    assert(Profile::match(reply.data(), reply.size(), 5) == i);
+    assert(Profile::match(reply.data(), reply.size(), 6) == Profile::Generic);
+    assert(Profile::match(reply.data(), reply.size()-1, 5) == Profile::Generic);
+    reply.back() ^= 1;
+    assert(Profile::match(reply.data(), reply.size(), 5) == Profile::Generic);
+  }
+  for (int scenario = 0; scenario < 5; ++scenario) {
+    u = UartMonitor{};
+    transmitted.clear();
+    u.begin(2400, 5, true, scenario == 4 ? Profile::Generic : Profile::Auto);
+    mockClock += 3000;
+    u.tick(d);
+    assert(transmitted.size() == 8 && transmitted[1] == 3);
+    feed(good);
+    assert(u.fresh && !u.writable());
+    if (scenario != 4) {
+      assert(transmitted.size() == 15 && transmitted[9] == 43 &&
+             transmitted[10] == 14 && transmitted[11] == 4 && transmitted[12] == 5 &&
+             Rtu::crc(transmitted.data()+8, 7) == 0);
+      if (scenario == 0) feed(response("POW-HVM4.2K-24V-E"));
+      if (scenario == 1) feed(response("POW-HVM4.2K-24V"));
+      if (scenario == 2) feed({5, 0xab, 1, 0, 0});
+      mockClock += 1150;
+      u.tick(d);
+    }
+    assert(u.identified() == (scenario == 0));
+    assert(!strcmp(u.model(), scenario == 0 ? "POW-HVM4.2K-24V-E" : "WiFi-VM"));
+    assert(!u.submit(0, initial, !initial));
+    mockClock += 3000;
+    u.tick(d);
+    feed(good);
+    assert(transmitted.size() == (scenario == 4 ? 16 : 23));
+    assert(u.stats.ok == 2 && u.stats.timeout == 0 && u.fresh);
+  }
+  for (uint8_t i = Profile::Generic; i < Profile::count; ++i) {
+    UartMonitor manual;
+    manual.begin(2400, 5, true, i);
+    assert(manual.writable() == (i == Profile::Hvm42E));
+    assert(!strcmp(manual.model(), Profile::names[i]));
+  }
   UartMonitor listener;
   listener.begin(2400, 5, false);
   transmitted.clear();
@@ -87,5 +146,5 @@ int main() {
   assert(!listener.fresh && listener.stats.bytes == good.size() &&
          transmitted.empty());
   std::cout
-      << "PASS: UART timeout, CRC, retry, stale expiry, recovery, passive RX\n";
+      << "PASS: profile identification, fallback, write guards, UART timeout, CRC, retry, stale expiry, recovery, passive RX\n";
 }

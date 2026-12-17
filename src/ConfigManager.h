@@ -1,6 +1,6 @@
 #pragma once
 #include "DisplayPages.h"
-#include "InverterProtocol.h"
+#include "InverterProfile.h"
 #include "Simulation.h"
 #include <EEPROM.h>
 inline bool hasSettingsPassword(const char *password) {
@@ -16,8 +16,9 @@ struct MonitorConfig {
   uint16_t mqttPort;
   uint8_t slave, poll;
   uint8_t displayMode, simulationMode;
-  char legacyName[33];
-  uint8_t legacyAuth; // Occupies the padding before the v3 checksum.
+  char legacyName[32];
+  uint8_t profile; // Reuse the zero terminator of the retired login field.
+  uint8_t legacyAuth;
   uint16_t checksum;
   char discoveryPrefix[49], previousDiscovery[49], model[49];
   uint16_t extendedChecksum;
@@ -37,10 +38,12 @@ public:
       memset(next.previousDiscovery,0,sizeof next.previousDiscovery);
       memset(next.model,0,sizeof next.model);
       strcpy(next.discoveryPrefix,"homeassistant");
-      strcpy(next.model,"POW-HVM4.2K-24V-E");
+      strcpy(next.model,"WiFi-VM");
+      next.profile = Profile::Auto;
       next.magic=0x504d0005;
     }
     memset(next.legacyName, 0, sizeof(next.legacyName));
+    if (next.profile >= Profile::count) return false;
     next.legacyAuth = 0;
     next.checksum = sum(next);
     next.extendedChecksum=Rtu::crc(reinterpret_cast<const uint8_t*>(&next),offsetof(MonitorConfig,extendedChecksum));
@@ -53,14 +56,14 @@ public:
     EEPROM.begin(1024);
     EEPROM.get(0, c);
     if(c.magic==0x504d0005)
-      return sum(c)==c.checksum && c.extendedChecksum==Rtu::crc(reinterpret_cast<const uint8_t*>(&c),offsetof(MonitorConfig,extendedChecksum));
+      return c.profile < Profile::count && sum(c)==c.checksum && c.extendedChecksum==Rtu::crc(reinterpret_cast<const uint8_t*>(&c),offsetof(MonitorConfig,extendedChecksum));
     if ((c.magic == 0x504d0003 || c.magic == 0x504d0004) &&
         sum(c) == c.checksum && c.displayMode <= ButtonOnly &&
         c.simulationMode <= Simulation::Blackout) {
       if (c.magic == 0x504d0004)
         return c.legacyAuth <= 1 && save(c);
       c.magic = 0x504d0004;
-      c.legacyAuth = 0;
+      c.profile = 0;
       return save(c);
     }
     // Each extension starts at the preceding format's checksum offset.
@@ -77,7 +80,7 @@ public:
         c.simulationMode = 0;
       }
       memset(c.legacyName, 0, sizeof(c.legacyName));
-      c.legacyAuth = 0;
+      c.profile = 0;
       c.magic = 0x504d0004;
       return save(c);
     }

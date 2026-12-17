@@ -83,8 +83,8 @@ void setup() {
   network.begin(cfg.c);
   network.tick(cfg.c);
   if (!simulated)
-    uart.begin(cfg.c.baud, cfg.c.slave, cfg.c.poll && !diagnostic);
-  broker.begin(cfg.c, simulated);
+    uart.begin(cfg.c.baud, cfg.c.slave, cfg.c.poll && !diagnostic, cfg.c.profile);
+  broker.begin(cfg.c, simulated, uart.model());
   startWeb();
   ready = true;
 }
@@ -141,7 +141,9 @@ void loop() {
     fresh = simulation.scene != 5;
   } else {
     bool hadPendingWrite = uart.pending();
+    const auto previousModel = uart.model();
     uart.tick(readings);
+    if (previousModel != uart.model()) broker.updateProfile(cfg.c, uart.model());
     if (hadPendingWrite && !uart.pending())
       Serial.printf("Inverter register %u target %u: %s\n",
                     Rtu::settings[uart.setting].writeAddress, uart.target, uart.status);
