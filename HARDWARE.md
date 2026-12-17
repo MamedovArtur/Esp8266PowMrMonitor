@@ -19,6 +19,8 @@ to GPIO.
 | `D1 / GPIO5` (TX) | `T1IN / DIN1` |
 | `D2 / GPIO4` (RX) | `R1OUT / ROUT1` |
 
+Some MAX3232 boards label `T1IN` as `TTL-RX` and `R1OUT` as `TTL-TX`.
+
 For passive listening, leave the converter’s RS232 transmitter disconnected.
 Power the board via MicroUSB for the first test.
 
