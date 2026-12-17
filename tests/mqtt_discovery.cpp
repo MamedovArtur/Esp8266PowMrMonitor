@@ -7,8 +7,8 @@ using String = std::string;
 int main() {
   for (bool simulation : {false, true}) {
     StaticJsonDocument<1280> scratch;
-    String id = simulation ? "powmr-abcdef-sim" : "powmr-abcdef";
-    String base = simulation ? "powmr/abcdef/simulation" : "powmr/abcdef";
+    String id = simulation ? "powmr-759c0c-sim" : "powmr-759c0c";
+    String base = simulation ? "powmr/759c0c/simulation" : "powmr/759c0c";
     String model = "POW-HVM4.2K-24V-E";
     String url = "http://192.0.2.1/";
     MqttDiscovery config{id, base, model, simulation, scratch};

@@ -5,9 +5,10 @@ enum DisplayMode : uint8_t { HomeOnly, AutoScroll, ButtonOnly };
 
 class DisplayPages {
   bool rawDown = false, stableDown = false;
-  uint32_t edgeTime = 0, lastPage = 0, lastPress = 0;
+  bool held = false, wakeOnly = false;
+  uint32_t edgeTime = 0, lastPage = 0, lastPress = 0, started = 0;
 
-  bool pressed(bool down, uint32_t now) {
+  bool changed(bool down, uint32_t now) {
     if (down != rawDown) {
       rawDown = down;
       edgeTime = now;
@@ -15,27 +16,41 @@ class DisplayPages {
     if (stableDown == rawDown || now - edgeTime < 40)
       return false;
     stableDown = rawDown;
-    return stableDown;
+    return true;
   }
 
 public:
   unsigned page = 0;
   bool asleep = false;
+  bool pairingRequested = false;
 
   bool tick(uint8_t mode, bool down, uint32_t now) {
-    if (now - lastPress >= 60000)
+    pairingRequested = false;
+    if (!stableDown && now - lastPress >= 60000)
       asleep = true;
-    if (pressed(down, now)) {
+    if (changed(down, now)) {
       lastPress = now;
-      if (asleep) {
-        asleep = false;
-        lastPage = now;
-        return true;
-      }
-      if (mode == ButtonOnly) {
+      if (stableDown) {
+        started = edgeTime;
+        held = false;
+        wakeOnly = asleep;
+        if (asleep) {
+          asleep = false;
+          lastPage = now;
+          return true;
+        }
+      } else if (!held && edgeTime - started >= 5000) {
+        pairingRequested = true;
+        return false;
+      } else if (!held && !wakeOnly && mode == ButtonOnly) {
         page = (page + 1) % 7;
         return true;
       }
+    }
+    if (stableDown) {
+      if (down && !held && now - started >= 5000)
+        pairingRequested = held = true;
+      return false;
     }
     if (asleep)
       return false;

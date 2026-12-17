@@ -510,3 +510,21 @@ button:disabled { opacity: .55; cursor: default; }
 .zoom-band {position:absolute;top:10px;bottom:24px;pointer-events:none;background:#5794f238}
 #charts[aria-busy] {opacity:.65}
 .time-plot canvas {touch-action:pan-y pinch-zoom}
+
+#authorize {
+  width: min(92vw, 26rem);
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0;
+}
+#authorize::backdrop { background: rgb(0 0 0 / 55%); }
+#authorize form { border: 0; padding: 1.35rem; }
+#authorize label { grid-template-columns: 1fr; }
+#authorize button, #authorize input { min-height: 44px; }
+#authorize button[type=submit] { background: var(--accent); color: var(--card); }
+#auth-error { color: #b3261e; }
+.dark #auth-error { color: #ffaba6; }
+#setup-note { max-width: 650px; color: var(--accent); }
+#forms small { display: block; margin: .5rem 0; color: var(--mute); }

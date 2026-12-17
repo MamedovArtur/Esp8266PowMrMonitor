@@ -2,21 +2,22 @@
 
 **EN** · [RU](docs/ru/api.md) · [UA](docs/uk/api.md) · [Home](README.md)
 
-The dashboard and API allow access without login by default. Set `webAuth=1` in
-`POST /api/config` to enable HTTP Digest. Set it to `0` to disable
-authentication after restart. Use the configured username (default `admin`) and
-device password. Browsers handle HTTP Digest. Use `--digest -u admin` with curl
-to prompt for the password. Send changes as `application/x-www-form-urlencoded`
-with the header `X-PowMR: 1`.
+Read access is open. To save settings, write inverter parameters, change
+scenes, or force time sync, use HTTP Basic with an empty username and the
+current settings password. With curl, use `--basic --user ''` to prompt for it.
+Send POST data as `application/x-www-form-urlencoded` with `X-PowMR: 1`.
+Automatic browser time fallback needs no password. Use a trusted network
+because HTTP carries credentials without encryption.
 
 | Method | Path | Result |
 |---|---|---|
 | GET | /api/state | build, fresh, scene, metrics, model, inverter_firmware |
 | GET | /api/diagnostics | UART, counters, last frame, RAM, RSSI, uptime, flash, OTA, version, and detected OLED GPIOs |
 | GET | /api/inverter | Current settings and last operation result |
-| POST | /api/inverter | Request a single setting change. HTTP Digest is mandatory. |
+| POST | /api/inverter | Request a single setting change. HTTP Basic is mandatory. |
 | GET | /api/config | Nonsecret settings only |
 | POST | /api/config | Save changes and schedule a restart |
+| POST | /api/pair | Save Wi-Fi and password during pairing |
 | GET | /api/networks | Asynchronous scan, pending, and up to 16 SSIDs |
 | GET | /api/history | Chart CSV with from, to, resolution, and fields |
 | POST | /api/time | unix for fallback time sync, sync=1 to retry SNTP |
@@ -24,8 +25,8 @@ with the header `X-PowMR: 1`.
 | POST | /api/scene | Simulator only, id from 0 to 5 |
 
 ```sh
-curl --digest -u admin http://powmr.local/api/state
-curl --digest -u admin http://powmr.local/history.csv -o history.csv
+curl http://powmr.local/api/state
+curl http://powmr.local/history.csv -o history.csv
 ```
 
 Unavailable values appear as `null` in the API and empty cells in CSV. See
@@ -34,6 +35,19 @@ Simulation reports `build=simulation`. Diagnostics report time since the last
 reply in milliseconds, uptime in seconds, memory in bytes, RSSI in dBm, and the
 last raw frame in hex. Counters cover the current boot. An empty `last_packet`
 means no frame has arrived.
+
+## Pairing
+
+During [pairing](FIRST_START.md), the setup network allows dashboard assets,
+`GET /api/networks`, `GET /api/config` (only `pairing`, `passwordSet`, and
+`secondsLeft`), and `POST /api/pair`. Other API calls return 403.
+The home network rejects `POST /api/pair` with 403.
+
+Send `ssid`, `wifiPass` (empty for open Wi-Fi), and `admin` (new settings
+password). The first pairing sets the password. Subsequent pairing requires
+the current password via Basic and accepts an empty `admin` to keep it.
+A successful save restarts the board with DHCP. MQTT settings, polling, and
+history stay intact.
 
 ## Configuration
 
@@ -46,8 +60,9 @@ settings. A second save while a restart is pending returns 409.
   empty `broker` disables MQTT.
 - Blank password fields preserve saved passwords. Clear them with
   `clearWifiPass=1` or `clearMqttPass=1`.
-- `adminName` accepts 1–32 Latin letters, digits, periods, hyphens, or
-  underscores. The new `admin` password takes 8–32 bytes and applies on restart.
+- Set `admin` to change the settings and ArduinoOTA password after restart.
+  Use 8–32 UTF-8 bytes, excluding `00000000`. Omit it to keep the password.
+  The server rejects `adminName` and `webAuth` with 400.
 - `baud` accepts 1200, 2400, 4800, 9600, or 19200. `slave` accepts 1–247. Use
   `poll=0` for passive listening or `poll=1` for the supported read request in
   the main build.

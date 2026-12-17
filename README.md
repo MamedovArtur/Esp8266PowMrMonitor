@@ -9,6 +9,9 @@ dashboard, charts, and history work without a cloud service.
 [First boot](FIRST_START.md) · [Build and flash](BUILD.md) ·
 [Wiring](HARDWARE.md) · [Changelog](CHANGELOG.md)
 
+Hold the [D0 button](HARDWARE.md#oled-button) for five seconds to start Wi-Fi pairing.
+Viewing is open on the local network. Each save requires the settings password.
+
 ![PowMR dashboard with live readings, power flow, daily energy totals, and battery history](docs/images/dashboard.png)
 
 ## Get started
@@ -32,9 +35,10 @@ dashboard, charts, and history work without a cloud service.
 - MQTT Device Discovery for Home Assistant with a separate simulator profile.
 - Application updates over USB and ArduinoOTA.
 
-**Updating an existing monitor?** A regular update writes only the application.
-Use `--install` for the first installation. It also replaces LittleFS and erases
-the history and counters on the device.
+**Upgrading to 0.5.0 from an earlier version?** Update both the application and
+the dashboard. Export the history first. The installer’s `--install` option
+backs up the flash, then replaces LittleFS and erases history and counters.
+An application-only update leaves the old dashboard in place.
 
 ## Documentation
 

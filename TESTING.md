@@ -13,6 +13,8 @@ g++ -std=c++17 -Wall -Wextra -Itests/fakes tests/uart.cpp -o /tmp/powmr-uart
 /tmp/powmr-uart
 g++ -std=c++17 -Wall -Wextra tests/display_pages.cpp -o /tmp/powmr-display
 /tmp/powmr-display
+g++ -std=c++17 -Wall -Wextra -Itests/pairing tests/pairing.cpp -o /tmp/powmr-pair
+/tmp/powmr-pair
 node --check data/app.js
 node --check data/history.js
 python3 tools/preview.py
@@ -28,6 +30,9 @@ Open the [local simulator](http://127.0.0.1:8787). The Linux preview uses the
 firmware generator. The selected scenario lasts until the process exits. Reading
 state adds history at most once a minute. Check networking, MQTT, EEPROM, OTA,
 and OLED on the board.
+
+Use `demo-only` to save settings in the preview. Restart the simulator with
+`python3 tools/preview.py --pair` to test pairing. Use dummy credentials only.
 
 ## Test the installer without a board
 
@@ -53,9 +58,11 @@ closed.
 | Save **Day** in **Test scenarios** | OLED shows SIM |
 | Save **Home screen only** and wait 15 s | Home page remains visible |
 | Save **Auto-scroll** | Page changes every 10 s |
-| Save **Button navigation** with D0 connected | A held press advances once. The seventh press returns home. Otherwise the page stays put. |
+| Save **Button navigation** with D0 connected | Each short press advances on release. The seventh returns home. |
 | In each mode, wait 60 s and press D0 | The display sleeps. One press restores the page. A second advances in manual mode. Auto-scroll resumes after 10 s. |
-| Disable home Wi-Fi for 40 s | Protected PowMR-Setup appears, then the board rejoins Wi-Fi on recovery |
+| Disable home Wi-Fi for 40 s | PowMR-Setup stays off. The board reconnects when Wi-Fi returns. |
+| Hold D0 for 5 s | Pairing opens for 5 min. Another 5 s hold closes it early. |
+| Save settings with a wrong password | HTTP 401. Settings stay unchanged. |
 | Restart the ESP | Settings and completed minutes persist, uptime resets |
 | Stop and restart the broker | Local functions continue, publication and discovery resume |
 | Send a corrupt reply from a UART emulator | Bad CRC increments `crc`. Invalid structure with good CRC increments `invalid`. |

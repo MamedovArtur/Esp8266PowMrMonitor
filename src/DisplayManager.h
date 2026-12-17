@@ -5,7 +5,7 @@
 #include <ESP8266WiFi.h>
 class DisplayManager {
   Adafruit_SSD1306 oled{128, 64, &Wire, -1};
-  bool ready = false;
+  bool ready = false, blank = false, pairing = false;
   uint32_t drawn = 0;
   DisplayPages pages;
   static constexpr int buttonPin = 16;
@@ -83,17 +83,23 @@ public:
       }
     }
   }
-  void tick(const InverterData &d, bool fresh, bool sim, uint8_t mode) {
-    if (!ready)
-      return;
-    auto now = millis();
-    const bool wasAsleep = pages.asleep;
-    const bool down = digitalRead(buttonPin) == HIGH;
-    if (pages.tick(mode, down, now))
+  bool button(uint8_t mode) {
+    const auto now = millis();
+    if (pages.tick(mode, digitalRead(buttonPin) == HIGH, now))
       drawn = now - 1000;
-    if (pages.asleep) {
-      if (!wasAsleep)
-        oled.ssd1306_command(SSD1306_DISPLAYOFF);
+    return pages.pairingRequested;
+  }
+  void tick(const InverterData &d, bool fresh, bool sim, unsigned secondsLeft,
+            bool needsSetup) {
+    if (!ready) return;
+    auto now = millis();
+    if (pairing != (secondsLeft > 0)) {
+      pairing = secondsLeft > 0;
+      drawn = now - 1000;
+    }
+    if (pages.asleep && !pairing) {
+      if (!blank) oled.ssd1306_command(SSD1306_DISPLAYOFF);
+      blank = true;
       return;
     }
     const unsigned page = pages.page;
@@ -107,6 +113,24 @@ public:
     const int y = bodyTop + 2;
     static const char *const titles[] = {"",      "GRID",   "BATTERY", "OUTPUT",
                                          "SOLAR", "ALARMS", "NETWORK"};
+    if (pairing || needsSetup) {
+      oled.setCursor(x, 4);
+      oled.print(pairing ? "PAIRING" : "SETUP REQUIRED");
+      oled.setCursor(x, y);
+      if (pairing) {
+        oled.print("WiFi: PowMR-Setup");
+        oled.setCursor(x, y + 12);
+        oled.print(WiFi.softAPIP());
+        oled.setCursor(x, y + 24);
+        oled.printf("%u:%02u  Hold to exit", secondsLeft / 60, secondsLeft % 60);
+      } else {
+        oled.print("Hold D0 for 5 sec");
+        oled.setCursor(x, y + 12);
+        oled.print("to pair WiFi");
+      }
+      show();
+      return;
+    }
     if (page) {
       oled.setCursor(x, 4);
       oled.print(titles[page]);
@@ -134,7 +158,8 @@ public:
     } else if (page == 6) {
       oled.setCursor(x, y);
       oled.print("IP ");
-      oled.print(WiFi.isConnected() ? WiFi.localIP() : WiFi.softAPIP());
+      if (WiFi.isConnected()) oled.print(WiFi.localIP());
+      else oled.print("offline");
       oled.setCursor(x, y + 12);
       oled.print("RSSI ");
       if (WiFi.isConnected()) {
@@ -143,7 +168,8 @@ public:
       } else
         oled.print("N/A");
       oled.setCursor(x, y + 24);
-      oled.print(fresh ? "Data OK" : "Data N/A");
+      if (WiFi.isConnected()) oled.print(fresh ? "Data OK" : "Data N/A");
+      else oled.print("Hold D0 5s to pair");
     } else {
       struct Field {
         const char *label;
@@ -173,8 +199,13 @@ public:
         lineY += 12;
       }
     }
+    show();
+  }
+
+private:
+  void show() {
     oled.display();
-    if (wasAsleep)
-      oled.ssd1306_command(SSD1306_DISPLAYON);
+    if (blank) oled.ssd1306_command(SSD1306_DISPLAYON);
+    blank = false;
   }
 };

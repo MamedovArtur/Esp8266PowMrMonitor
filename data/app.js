@@ -26,10 +26,10 @@ words(
   "Test scenarios|Scenario|None|Day|Grid|Blackout",
 );
 words(
-  "wifiSettings account deviceSettings adminName chooseNetwork noNetworks scanTimeout theme",
-  "Wi-Fi|Учётная запись|Устройство|Имя пользователя|Выберите сеть|Сети не найдены|Поиск не завершён|Сменить тему",
-  "Wi-Fi|Обліковий запис|Пристрій|Ім’я користувача|Виберіть мережу|Мереж не знайдено|Пошук не завершено|Змінити тему",
-  "Wi-Fi|Account|Device|Username|Choose a network|No networks found|Scan timed out|Change theme",
+  "wifiSettings account deviceSettings chooseNetwork noNetworks scanTimeout theme",
+  "Wi-Fi|Пароль настроек|Устройство|Выберите сеть|Сети не найдены|Поиск не завершён|Сменить тему",
+  "Wi-Fi|Пароль налаштувань|Пристрій|Виберіть мережу|Мереж не знайдено|Пошук не завершено|Змінити тему",
+  "Wi-Fi|Settings password|Device|Choose a network|No networks found|Scan timed out|Change theme",
 );
 words(
   "language gridLive gridAbsent chargeDirection dischargeDirection idleCurrent",
@@ -54,7 +54,36 @@ words("last_fault_stage max_loop_us slowest_stage max_stage_us",
   "Етап перед збоєм|Найдовший цикл, мкс|Найдовший етап|Тривалість етапу, мкс",
   "Stage before fault|Longest loop, µs|Slowest stage|Longest stage, µs");
 words("reset_reason", "Причина последнего запуска", "Причина останнього запуску", "Last reset reason");
-words("webAuth", "Требовать вход в веб-панель", "Вимагати вхід до вебпанелі", "Require login to the web panel");
+words("pairing currentPassword repeatPassword confirmChange cancel wrongPassword advanced",
+  "Сопряжение|Текущий пароль настроек|Повторите новый пароль|Подтвердите изменение|Отмена|Неверный пароль|Дополнительно",
+  "Сполучення|Поточний пароль налаштувань|Повторіть новий пароль|Підтвердьте зміну|Скасувати|Неправильний пароль|Додатково",
+  "Pairing|Current settings password|Repeat new password|Confirm change|Cancel|Incorrect password|Advanced");
+words("setupHint",
+  "Выберите домашнюю сеть 2,4 ГГц. После сохранения плата перезапустится и получит адрес по DHCP.",
+  "Виберіть домашню мережу 2,4 ГГц. Після збереження плата перезапуститься й отримає адресу через DHCP.",
+  "Choose your home 2.4 GHz network. After saving, the board restarts and uses DHCP.");
+words("pairRequired",
+  "Для установки пароля удерживайте кнопку D0 5 секунд и подключитесь к PowMR-Setup.",
+  "Щоб задати пароль, утримуйте кнопку D0 5 секунд і підключіться до PowMR-Setup.",
+  "To set a password, hold D0 for 5 seconds and join PowMR-Setup.");
+words("passwordHint",
+  "8–32 байта, кроме 00000000. Этот пароль также используется для OTA.",
+  "8–32 байти, крім 00000000. Цей пароль також використовується для OTA.",
+  "8–32 bytes, excluding 00000000. OTA uses this password too.");
+words("keepPassword",
+  "Оставьте оба поля пустыми, чтобы сохранить текущий пароль настроек.",
+  "Залиште обидва поля порожніми, щоб зберегти поточний пароль налаштувань.",
+  "Leave both fields blank to keep your current settings password.");
+words("mismatch", "Пароли не совпадают", "Паролі не збігаються", "Passwords do not match");
+words("pairDone",
+  "Настройки сохранены. Подключитесь к домашней сети и откройте адрес платы.",
+  "Налаштування збережено. Підключіться до домашньої мережі й відкрийте адресу плати.",
+  "Settings saved. Rejoin your home network and open the board’s address.");
+words("expired",
+  "Сопряжение завершено. Для повтора удерживайте D0 5 секунд.",
+  "Сполучення завершено. Для повтору утримуйте D0 5 секунд.",
+  "Pairing ended. Hold D0 for 5 seconds to try again.");
+words("wifiInvalid", "Проверьте SSID и пароль Wi-Fi", "Перевірте SSID й пароль Wi-Fi", "Check the SSID and Wi-Fi password");
 words("scenario", "Тестовый сценарий", "Тестовий сценарій", "Test scenario");
 const groups = [
   ["grid", "grid_present_calc grid_v grid_hz grid_w bypass"],
@@ -74,9 +103,9 @@ words(
 );
 words(
   "ssid wifiPass admin hostname broker mqttPort user mqttPass prefix ip gateway mask dns baud slave poll",
-  "SSID|Пароль Wi-Fi|Пароль администратора и AP|Имя устройства|Сервер MQTT|Порт MQTT|Пользователь MQTT|Пароль MQTT|Префикс топиков|IP (пусто для DHCP)|Шлюз|Маска|DNS|Скорость UART|Адрес Modbus|Профиль RS232",
-  "SSID|Пароль Wi-Fi|Пароль адміністратора й AP|Ім’я пристрою|Сервер MQTT|Порт MQTT|Користувач MQTT|Пароль MQTT|Префікс тем|IP (порожньо для DHCP)|Шлюз|Маска|DNS|Швидкість UART|Адреса Modbus|Профіль RS232",
-  "SSID|Wi-Fi password|Admin and AP password|Hostname|MQTT broker|MQTT port|MQTT username|MQTT password|Topic prefix|IP (empty for DHCP)|Gateway|Netmask|DNS|UART baud|Modbus address|RS232 profile",
+  "SSID|Пароль Wi-Fi|Новый пароль настроек|Имя устройства|Сервер MQTT|Порт MQTT|Пользователь MQTT|Пароль MQTT|Префикс топиков|IP (пусто для DHCP)|Шлюз|Маска|DNS|Скорость UART|Адрес Modbus|Профиль RS232",
+  "SSID|Пароль Wi-Fi|Новий пароль налаштувань|Ім’я пристрою|Сервер MQTT|Порт MQTT|Користувач MQTT|Пароль MQTT|Префікс тем|IP (порожньо для DHCP)|Шлюз|Маска|DNS|Швидкість UART|Адреса Modbus|Профіль RS232",
+  "SSID|Wi-Fi password|New settings password|Hostname|MQTT broker|MQTT port|MQTT username|MQTT password|Topic prefix|IP (empty for DHCP)|Gateway|Netmask|DNS|UART baud|Modbus address|RS232 profile",
 );
 words(
   "firmware build uart success crc timeouts invalid exceptions bytes last_packet free_heap rssi uptime_s flash_bytes ota_free oled_sda oled_scl oled_address last_good_age_ms",
@@ -91,10 +120,10 @@ words(
   "Inverter settings|Parameter|Current inverter value|New value|Apply|Audible alarm|Beep on primary source loss|Overload bypass|Battery charging source|Load power source|Total charge current limit|Grid charge current limit",
 );
 words(
-  "invOff invOn gridFirst solarFirst bothSources solarOnly chooseInv invOffline pending confirmed changed unconfirmed confirmInv",
-  "Выкл.|Вкл.|Сначала сеть|Сначала солнце|Солнце и сеть|Только солнце|Выберите значение|Ожидаем данные от инвертора|Проверяем изменение…|Подтверждено инвертором|Значение изменилось до записи|Изменение не подтверждено|Применить изменение на инверторе?",
-  "Вимк.|Увімк.|Спочатку мережа|Спочатку сонце|Сонце й мережа|Тільки сонце|Виберіть значення|Очікуємо дані від інвертора|Перевіряємо зміну…|Підтверджено інвертором|Значення змінилося до запису|Зміну не підтверджено|Застосувати зміну на інверторі?",
-  "Off|On|Grid first|Solar first|Solar and grid|Solar only|Choose a value|Waiting for inverter data|Checking change…|Confirmed by inverter|Value changed before write|Change unconfirmed|Apply this change to the inverter?",
+  "invOff invOn gridFirst solarFirst bothSources solarOnly chooseInv invOffline pending confirmed changed unconfirmed",
+  "Выкл.|Вкл.|Сначала сеть|Сначала солнце|Солнце и сеть|Только солнце|Выберите значение|Ожидаем данные от инвертора|Проверяем изменение…|Подтверждено инвертором|Значение изменилось до записи|Изменение не подтверждено",
+  "Вимк.|Увімк.|Спочатку мережа|Спочатку сонце|Сонце й мережа|Тільки сонце|Виберіть значення|Очікуємо дані від інвертора|Перевіряємо зміну…|Підтверджено інвертором|Значення змінилося до запису|Зміну не підтверджено",
+  "Off|On|Grid first|Solar first|Solar and grid|Solar only|Choose a value|Waiting for inverter data|Checking change…|Confirmed by inverter|Value changed before write|Change unconfirmed",
 );
 words("syncClock period custom fromLocal toLocal showRange parameters csvRange csvAll lastSync unsynced holdover browser",
   "Синхронизировать|Период|Свой диапазон|С (Киев)|По (Киев)|Показать|Параметры графиков|CSV за период|Весь CSV|Синхронизация|Ожидание времени|Внутренний отсчёт|Браузер",
@@ -107,6 +136,7 @@ words("grid_seconds load_wh charge_wh discharge_wh discoveryPrefix",
 words("noSamples","Нет данных за период","Немає даних за період","No data in this period");
 words("linkStatus","Связь","Зв’язок","Connection");
 const language = ["ru", "uk", "en"];
+let pairing = false, passwordSet = false, expiresAt = 0;
 let lang = localStorage.lang || "ru",
   tab = "overview",
   state = null,
@@ -119,16 +149,69 @@ function el(tag, txt, parent) {
   return node;
 }
 async function api(path, opts) {
-  const r = await fetch(path, opts);
+  const r = await fetch(path, { signal: AbortSignal.timeout(12000), ...opts });
   if (!r.ok) throw Error(r.status);
   return r;
 }
-const post = (path, data) =>
-  api(path, {
-    method: "POST",
-    headers: { "X-PowMR": "1" },
-    body: new URLSearchParams(data),
+function post(path, data, password) {
+  const headers = { "X-PowMR": "1" };
+  if (password !== undefined) {
+    const bytes = new TextEncoder().encode(":" + password);
+    headers.Authorization = "Basic " + btoa(String.fromCharCode(...bytes));
+  }
+  return api(path, {
+    method: "POST", headers, body: new URLSearchParams(data),
+    credentials: "omit", redirect: "error",
   });
+}
+function saveChange(path, data, summary) {
+  if (!passwordSet) {
+    if (pairing && path === "/api/pair") return post(path, data);
+    throw Error(t("pairRequired"));
+  }
+  const dialog = $("authorize"), form = $("auth-form");
+  const field = $("current-password"), submit = form.querySelector("[type=submit]");
+  const cancel = $("auth-cancel");
+  if (dialog.open) return Promise.resolve(null);
+  $("auth-summary").textContent = summary;
+  $("auth-error").textContent = "";
+  field.value = "";
+  return new Promise((resolve, reject) => {
+    function finish() {
+      field.value = "";
+      form.onsubmit = cancel.onclick = dialog.oncancel = null;
+      dialog.close();
+    }
+    cancel.onclick = () => { finish(); resolve(null); };
+    dialog.oncancel = event => {
+      event.preventDefault();
+      if (!submit.disabled) cancel.click();
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = cancel.disabled = true;
+      try {
+        const request = post(path, data, field.value);
+        field.value = "";
+        const response = await request;
+        finish();
+        resolve(response);
+      } catch (error) {
+        if (error.message === "401") {
+          $("auth-error").textContent = t("wrongPassword");
+          field.focus();
+        } else {
+          finish();
+          reject(error);
+        }
+      } finally {
+        submit.disabled = cancel.disabled = false;
+      }
+    };
+    dialog.showModal();
+  });
+}
 function value(k, v) {
   if (v == null || v === "") return "N/A";
   const unit =
@@ -366,12 +449,12 @@ async function applyInverter(event, setting) {
   const select = form.querySelector("select");
   const expected = inverterData.settings[setting][0];
   const value = Number(select.value);
-  if (!confirm(t("confirmInv") + "\n" + t(invKeys[setting]) + "\n" +
-      inverterValue(setting, expected) + " → " + inverterValue(setting, value))) return;
+  const summary = t(invKeys[setting]) + " · " +
+    inverterValue(setting, expected) + " → " + inverterValue(setting, value);
   sendingInv = true;
   renderInverter();
   try {
-    await post("/api/inverter", {setting, expected, value});
+    if (!await saveChange("/api/inverter", {setting, expected, value}, summary)) return;
     select.value = "";
     inverterData = await (await api("/api/inverter")).json();
   } catch (e) {
@@ -400,6 +483,14 @@ function translations() {
   document
     .querySelectorAll("[data-t]")
     .forEach((e) => (e.textContent = t(e.dataset.t)));
+  if (pairing) {
+    $("tabs").hidden = true;
+    $("settings-title").textContent = t("pairing");
+    for (const item of document.querySelectorAll(".display-settings")) item.hidden = true;
+    $("settings").hidden = false;
+    showPairingNote();
+    return;
+  }
   $("tabs").replaceChildren();
   for (const id of ["overview", "diagnostics", "settings", "inverterSettings"]) {
     const b = el("button", t(id), $("tabs"));
@@ -440,18 +531,17 @@ function addField(container, key, cfg) {
   const input = el(choices ? "select" : "input", null, label);
   input.name = key;
   if (choices) choices.forEach((k, i) => (el("option", t(k), input).value = i));
-  if (["wifiPass", "mqttPass", "admin"].includes(key)) {
+  if (["wifiPass", "mqttPass", "admin", "repeatPassword"].includes(key)) {
     input.type = "password";
     input.autocomplete = "new-password";
   }
   input.value =
     cfg[key] ?? (key === "displayMode" ? 1 : key === "simulationMode" ? 0 : "");
-  if (key === "adminName") {
-    input.required = true;
+  if (key === "admin" || key === "repeatPassword") {
+    input.required = !pairing || !passwordSet;
     input.maxLength = 32;
-    input.pattern = "[a-zA-Z0-9._\\-]+";
-    input.autocomplete = "username";
   }
+  if (key === "ssid") input.required = pairing;
   return input;
 }
 async function scanNetworks(button, ssid, list, output) {
@@ -480,13 +570,30 @@ async function scanNetworks(button, ssid, list, output) {
     button.disabled = false;
   }
 }
-async function loadConfig() {
-  const cfg = await (await api("/api/config")).json();
+let paired = false;
+function showPairingNote() {
+  const note = $("setup-note");
+  note.hidden = false;
+  const left = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+  note.textContent = paired ? t("pairDone") : !left ? t("expired") :
+    Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " · " + t("setupHint");
+  if (!left || paired) $("forms").replaceChildren();
+}
+async function loadConfig(cfg) {
+  cfg ??= await (await api("/api/config")).json();
+  passwordSet = cfg.passwordSet;
+  if (!pairing) {
+    $("setup-note").hidden = passwordSet;
+    $("setup-note").textContent = t("pairRequired");
+  }
+
   const root = $("forms");
   root.replaceChildren();
-  const panels = [
+  const panels = pairing ? [
+    ["wifiSettings", "wifi", ["ssid", "wifiPass", "admin", "repeatPassword"]],
+  ] : [
     ["wifiSettings", "wifi", ["ssid", "wifiPass"]],
-    ["account", "person", ["webAuth", "adminName", "admin"]],
+    ["account", "person", ["admin", "repeatPassword"]],
     ["deviceSettings", "sliders", ["displayMode", "baud", "slave", "poll"]],
     ["testModes", "sliders", ["simulationMode"]],
     ["MQTT", "sliders", ["broker", "mqttPort", "user", "mqttPass", "prefix", "discoveryPrefix", "model"]],
@@ -501,16 +608,9 @@ async function loadConfig() {
     const output = el("output");
     output.setAttribute("aria-live", "polite");
     for (const key of fields) {
-      if (key === "webAuth") {
-        if (cfg.webAuth === undefined) continue;
-        const label = el("label", null, form);
-        label.className = "advanced-toggle";
-        const toggle = el("input", null, label);
-        toggle.type = "checkbox";
-        toggle.name = "webAuth";
-        toggle.checked = Boolean(cfg.webAuth);
-        el("span", t(key), label);
-        continue;
+      if (key === "admin") {
+        el("small", t("passwordHint"), form);
+        if (pairing && passwordSet) el("small", t("keepPassword"), form);
       }
       if (key !== "ssid") {
         addField(form, key, cfg);
@@ -528,12 +628,12 @@ async function loadConfig() {
       };
       button.onclick = () => scanNetworks(button, ssid, list, output);
     }
-    if (name === "wifiSettings") {
+    if (!pairing && name === "wifiSettings") {
       const label = el("label", null, form);
       label.className = "advanced-toggle";
       const toggle = el("input", null, label);
       toggle.type = "checkbox";
-      el("span", "Advanced", label);
+      el("span", t("advanced"), label);
       const advanced = el("fieldset", null, form);
       advanced.hidden = advanced.disabled = true;
       for (const key of ["hostname", "ip", "gateway", "mask", "dns"])
@@ -546,15 +646,32 @@ async function loadConfig() {
     bar.className = "save-row";
     bar.append(output);
     const save = action(bar, "save", "save", "submit");
+    if (pairing) save.append(" " + t("save"));
     form.onsubmit = async (e) => {
       e.preventDefault();
       save.disabled = true;
       try {
         const values = new FormData(form);
-        const toggle = form.elements.namedItem("webAuth");
-        if (toggle) values.set("webAuth", toggle.checked ? "1" : "0");
-        await post("/api/config", values);
+        const bytes = value => new TextEncoder().encode(value).length;
+        if (values.has("admin")) {
+          const password = values.get("admin");
+          if (password !== values.get("repeatPassword")) throw Error(t("mismatch"));
+          if (password && (bytes(password) < 8 || bytes(password) > 32 || password === "00000000"))
+            throw Error(t("passwordHint"));
+          values.delete("repeatPassword");
+        }
+        if (pairing) {
+          const size = bytes(values.get("wifiPass"));
+          if (bytes(values.get("ssid")) > 32 || (size && (size < 8 || size > 64)))
+            throw Error(t("wifiInvalid"));
+        }
+        if (!await saveChange(pairing ? "/api/pair" : "/api/config", values, t(name))) return;
+        for (const field of form.querySelectorAll('input[type="password"]')) field.value = "";
         output.textContent = t("saved");
+        if (pairing) {
+          paired = true;
+          showPairingNote();
+        }
       } catch (e) {
         output.textContent = t("err") + " · " + e.message;
       } finally {
@@ -678,6 +795,7 @@ async function update() {
 $("lang").onchange = (e) => {
   localStorage.lang = lang = e.target.value;
   translations();
+  if (pairing && !paired && Date.now() < expiresAt) loadConfig({passwordSet}).catch(fail);
 };
 document.documentElement.classList.toggle(
   "dark",
@@ -690,7 +808,27 @@ $("theme").onclick = () => {
   drawHistory();
   $("flow").querySelectorAll(".trend").forEach(drawTrend);
 };
-translations();
-setInterval(() => {
-  if (document.visibilityState === "visible") update();
-}, 3000);
+async function startDashboard() {
+  const cfg = await (await api("/api/config")).json();
+  $("request-error").hidden = true;
+  passwordSet = cfg.passwordSet;
+  pairing = !!cfg.pairing;
+  if (pairing) {
+    expiresAt = Date.now() + cfg.secondsLeft * 1000;
+    translations();
+    await loadConfig(cfg);
+    setInterval(showPairingNote, 1000);
+    return;
+  }
+  translations();
+  setInterval(() => {
+    if (document.visibilityState === "visible") update();
+  }, 3000);
+}
+function connectDashboard() {
+  startDashboard().catch(error => {
+    fail(error);
+    setTimeout(connectDashboard, 3000);
+  });
+}
+connectDashboard();

@@ -92,6 +92,20 @@ Wait for `Flash verified. Board restarted.` and continue to
 the board stays in the bootloader, press Reset after the script exits. If
 writing stopped midway, repeat the flash operation first.
 
+## Upgrade to 0.5.0
+
+Update **both the application and the dashboard** when upgrading from 0.4.x
+or earlier. The old panel cannot pair or confirm writes. Export CSV and keep
+a full flash backup. If you need the archive on the device, replace only
+the five dashboard files from `.pio/build/monitor/web/` in a copy of the
+existing LittleFS image. Preserve history segments and counter files and
+verify the image before writing. The installer does not merge these files.
+Using `--install` replaces the filesystem and clears history and counters.
+
+Existing network settings and a valid password carry over. If the password
+is missing or still `00000000`, [pair with D0](FIRST_START.md) before saving settings
+or using ArduinoOTA.
+
 ## Update the application
 
 With the same layout and a compatible dashboard, omit `--install`. Use
@@ -120,7 +134,7 @@ write only the application. Use the board’s IP or `powmr.local`.
 .venv/bin/python tools/ota.py powmr.local artifacts/monitor.bin
 ```
 
-On Windows, use `.\.venv\Scripts\python.exe`. Enter the administrator password
+On Windows, use `.\.venv\Scripts\python.exe`. Enter the settings password
 when prompted.
 [ArduinoOTA](https://arduino-esp8266.readthedocs.io/en/stable/ota_updates/readme.html)
 uses UDP port 8266 on the device and connects back to TCP port 18266 on your
@@ -128,7 +142,7 @@ computer. If the update fails, use USB.
 
 ## MQTT Discovery migration
 
-Upgrading from 0.3.x to 0.4.0? Migrate the existing discovery messages before
+Upgrading from 0.3.x to 0.4.0 or later? Migrate the existing discovery messages before
 the new firmware connects to the broker. Skip this for a new installation.
 Follow the
 [Home Assistant procedure](https://www.home-assistant.io/integrations/mqtt/#migration-from-single-component-to-device-discovery).

@@ -6,6 +6,8 @@ from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+import argparse
+import base64
 import json
 import subprocess
 import time
@@ -67,7 +69,12 @@ class Preview(BaseHTTPRequestHandler):
         elif self.path == "/api/diagnostics":
             self.reply(json.dumps(dict(build="simulation" if app.scene else "monitor", uart="off", uptime_s=now)).encode(), "application/json")
         elif self.path == "/api/config":
-            self.reply(json.dumps(dict(adminName="admin",hostname="localhost",poll=0,simulationMode=app.scene)).encode(), "application/json")
+            config = dict(pairing=app.pairing, passwordSet=bool(app.password))
+            if app.pairing:
+                config["secondsLeft"] = max(0, 300 - now)
+            else:
+                config.update(hostname="localhost", poll=0, simulationMode=app.scene)
+            self.reply(json.dumps(config).encode(), "application/json")
         elif self.path == "/api/networks":
             self.reply(b'{"ssids":[],"pending":false}', "application/json")
         elif self.path in ("/", "/index.html", "/app.js", "/history.js", "/style.css", "/icons.woff2"):
@@ -78,6 +85,29 @@ class Preview(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
+        app = self.server
+        size = int(self.headers.get("Content-Length", 0))
+        if not 0 < size <= 1024 or self.headers.get("X-PowMR") != "1":
+            self.send_error(403)
+            return
+        fields = parse_qs(self.rfile.read(size))
+        if app.pairing:
+            if self.path != "/api/pair" or time.monotonic() - app.started >= 300:
+                self.send_error(403)
+                return
+            password = fields.get(b"admin", [b""])[0]
+            if not fields.get(b"ssid") or not 8 <= len(password) <= 32 or password == b"00000000":
+                self.send_error(400)
+                return
+            app.password = password
+            app.pairing = False
+            self.reply(b"{}", "application/json")
+            return
+        if self.path != "/api/time" or b"sync" in fields:
+            expected = "Basic " + base64.b64encode(b":" + app.password).decode()
+            if self.headers.get("Authorization") != expected:
+                self.send_error(401)
+                return
         if self.path == "/api/time":
             n=int(time.time())
             self.reply(json.dumps(dict(unix=n,last_sync=n,time_source="browser")).encode(), "application/json")
@@ -85,14 +115,14 @@ class Preview(BaseHTTPRequestHandler):
         if self.path != "/api/config":
             self.send_error(405)
             return
-        if self.headers.get("X-PowMR") != "1":
-            self.send_error(403)
+        if set(fields) == {b"admin"}:
+            password = fields[b"admin"][0]
+            if not 8 <= len(password) <= 32 or password == b"00000000":
+                self.send_error(400)
+                return
+            app.password = password
+            self.reply(b"{}", "application/json")
             return
-        size = int(self.headers.get("Content-Length", 0))
-        if size > 64 or size < 1:
-            self.send_error(400)
-            return
-        fields = parse_qs(self.rfile.read(size))
         if set(fields) != {b"simulationMode"}:
             self.send_error(405)
             return
@@ -106,9 +136,14 @@ class Preview(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--pair", action="store_true", help="start with the pairing form")
+    args = parser.parse_args()
     with TemporaryDirectory() as temp, HTTPServer(("127.0.0.1", 8787), Preview) as server:
         server.generator = str(Path(temp) / "snapshot")
         subprocess.run(["g++","-std=c++17",str(ROOT/"tools/sim_snapshot.cpp"),"-o",server.generator],check=True)
+        server.pairing = args.pair
+        server.password = b"" if args.pair else b"demo-only"
         server.scene = 0
         server.samples = deque(maxlen=120)
         server.epoch=int(time.time())

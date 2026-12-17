@@ -35,3 +35,6 @@ pull-down. No external resistor is needed.
 ```text
 3V3 ─── button ─── D0 (GPIO16)
 ```
+
+Hold D0 for five seconds to start or cancel [Wi-Fi pairing](FIRST_START.md).
+A short press wakes the OLED or advances the page in manual mode on release.

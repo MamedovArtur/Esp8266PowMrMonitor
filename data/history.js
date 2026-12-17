@@ -90,7 +90,12 @@ function historyLabels(){
     $(id).onclick=()=>{let [a,b]=historyRange(),w=b-a,c=(a+b)/2+w*shift;
       w=Math.max(120,Math.min(604800,w*scale));setRange(c-w/2,c+w/2);};
   }
-  $("clock-sync").onclick=()=>post("/api/time",{unix:Math.floor(Date.now()/1000),sync:1}).then(r=>r.json()).then(acceptClock).catch(fail);
+  $("clock-sync").onclick = async () => {
+    try {
+      const r = await saveChange("/api/time", {unix: Math.floor(Date.now()/1000), sync: 1}, t("syncClock"));
+      if (r) acceptClock(await r.json());
+    } catch (e) { fail(e); }
+  };
   drawHistory();
 }
 function readSeries(text){

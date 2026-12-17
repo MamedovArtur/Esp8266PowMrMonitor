@@ -68,7 +68,7 @@ void setup() {
   simulation.select(cfg.c.simulationMode);
   if (simulated)
     buildMode = "simulation";
-  Serial.printf("PowMR %s; USB setup: %s\n", buildMode, cfg.c.adminName);
+  Serial.printf("PowMR %s; hold D0 for 5 s to pair.\n", buildMode);
   LittleFSConfig policy;
   policy.setAutoFormat(false);
   LittleFS.setConfig(policy);
@@ -88,7 +88,7 @@ void setup() {
   startWeb();
   ready = true;
 }
-// Recovery is available only through the local debug UART.
+// USB recovery disables writes and OTA until a new pairing.
 void handleUsbPasswordReset() {
   constexpr char command[] = "RESET-ADMIN";
   static size_t matched = 0;
@@ -99,10 +99,9 @@ void handleUsbPasswordReset() {
       matched = 0;
       if (reset) {
         MonitorConfig next = cfg.c;
-        strcpy(next.adminName, "admin");
-        strcpy(next.admin, defaultAdminPassword);
+        memset(next.admin, 0, sizeof(next.admin));
         if (cfg.save(next)) {
-          Serial.println("Admin password reset; restarting.");
+          Serial.println("Hold D0 for 5 s to set a new password after restart.");
           rebootAt = millis() + 200;
         } else {
           Serial.println("Password reset failed.");
@@ -178,14 +177,18 @@ void loop() {
   LoopTrace::mark(LoopTrace::Wifi);
   network.tick(cfg.c);
   LoopTrace::mark(LoopTrace::Ota);
-  ota.tick(cfg.c);
+  if (!network.pairing() && hasSettingsPassword(cfg.c.admin) && !rebootAt)
+    ota.tick(cfg.c);
   LoopTrace::mark(LoopTrace::Mqtt);
   broker.tick(readings, fresh, history, gridImport, uptimeMs/1000);
   LoopTrace::mark(LoopTrace::Config);
   if (!rebootAt && broker.migrated())
     saveDiscoveryMigration();
   LoopTrace::mark(LoopTrace::Oled);
-  screen.tick(readings, fresh, simulated, cfg.c.displayMode);
+  if (screen.button(cfg.c.displayMode) && !rebootAt)
+    network.togglePairing(cfg.c);
+  screen.tick(readings, fresh, simulated, network.secondsLeft(),
+              !*cfg.c.ssid);
   if (rebootAt && int32_t(now - rebootAt) >= 0)
     ESP.restart();
   LoopTrace::pause();

@@ -1,17 +1,6 @@
 #pragma once
 #include "Firmware.h"
-bool authorized(bool change = false, bool requireLogin = false) {
-  if ((cfg.c.webAuth || requireLogin) && !http.authenticate(cfg.c.adminName, cfg.c.admin)) {
-    http.challenge();
-    return false;
-  }
-  if (change && http.header("X-PowMR") != "1") {
-    http.send(403, "text/plain", "Missing request header");
-    return false;
-  }
-  http.sendHeader("Cache-Control", "no-store");
-  return true;
-}
+#include "WebAccess.h"
 JsonDocument &responseJson() {
   jsonBuffer.clear();
   return jsonBuffer;
@@ -41,6 +30,10 @@ void configure() {
     http.send(409, "text/plain", "Inverter write pending");
     return;
   }
+  if (http.hasArg("adminName") || http.hasArg("webAuth")) {
+    http.send(400, "text/plain", "Obsolete login settings");
+    return;
+  }
   MonitorConfig next = cfg.c;
   auto field = [&](const char *key, auto &buffer, bool secret = false) {
     if (!http.hasArg(key))
@@ -48,9 +41,10 @@ void configure() {
     String v = http.arg(key);
     if (secret && !v.length())
       return true;
-    if (v.length() >= sizeof(buffer) || v.indexOf('\r') >= 0 ||
+    if (strlen(v.c_str()) != v.length() || v.length() >= sizeof(buffer) || v.indexOf('\r') >= 0 ||
         v.indexOf('\n') >= 0)
       return false;
+    memset(buffer, 0, sizeof(buffer));
     v.toCharArray(buffer, sizeof(buffer));
     return true;
   };
@@ -71,7 +65,7 @@ void configure() {
   };
   bool valid =
       field("ssid", next.ssid) && field("wifiPass", next.wifiPass, true) &&
-      field("adminName", next.adminName) && field("admin", next.admin, true) &&
+      field("admin", next.admin) &&
       field("hostname", next.hostname) && field("broker", next.broker) &&
       field("user", next.user) && field("mqttPass", next.mqttPass, true) &&
       field("discoveryPrefix",next.discoveryPrefix) && field("model",next.model) && field("prefix", next.prefix) && field("ip", next.ip) &&
@@ -79,7 +73,7 @@ void configure() {
       field("dns", next.dns) && number("baud", 1200, 19200, next.baud) &&
       number("slave", 1, 247, next.slave) &&
       number("mqttPort", 1, 65535, next.mqttPort) &&
-      number("poll", 0, 1, next.poll) && number("webAuth", 0, 1, next.webAuth) &&
+      number("poll", 0, 1, next.poll) &&
       number("displayMode", HomeOnly, ButtonOnly, next.displayMode) &&
       number("simulationMode", Simulation::Off, Simulation::Blackout,
              next.simulationMode);
@@ -100,13 +94,9 @@ void configure() {
     for (const char *v : {next.ip, next.gateway, next.mask, next.dns})
       valid &= a.fromString(v);
   valid &= labelValid(next.hostname, false) && labelValid(next.prefix, true) &&
-           strlen(next.admin) >= 8;
+           hasSettingsPassword(next.admin);
   valid &= next.baud == 1200 || next.baud == 2400 || next.baud == 4800 ||
            next.baud == 9600 || next.baud == 19200;
-  valid &= next.adminName[0] != 0;
-  for (const char *p = next.adminName; *p; ++p)
-    valid &= isalnum(static_cast<unsigned char>(*p)) || *p == '-' ||
-             *p == '_' || *p == '.';
   valid &= labelValid(next.discoveryPrefix,true) && next.model[0];
   if(strcmp(cfg.c.discoveryPrefix,next.discoveryPrefix)){
     if(cfg.c.previousDiscovery[0]){http.send(409,"text/plain","Discovery migration pending");return;}
@@ -116,13 +106,7 @@ void configure() {
     http.send(400, "text/plain", "Invalid configuration");
     return;
   }
-  // Keep live network credentials stable until deferred reboot.
-  if (!cfg.save(next)) {
-    http.send(500, "text/plain", "EEPROM commit failed");
-    return;
-  }
-  http.send(200, "application/json", "{\"restarting\":true}");
-  rebootAt = millis() + 500;
+  saveAndRestart(next);
 }
 bool unsignedArg(const char *name,uint32_t &value){
   if(!http.hasArg(name))return true;
@@ -172,7 +156,7 @@ void startWeb() {
     jsonReply(d);
   });
   http.on("/api/inverter", HTTP_POST, [] {
-    if (!authorized(true, true)) return;
+    if (!authorized(true)) return;
     unsigned args[3];
     unsigned i = 0;
     for (const char *key : {"setting", "expected", "value"}) {
@@ -189,7 +173,13 @@ void startWeb() {
     http.send(202, "application/json", "{}");
   });
   http.on("/api/time",HTTP_POST,[]{
-    if(!authorized(true))return;
+    // Initial browser time fallback runs automatically on the read-only dashboard.
+    if (http.arg("sync") == "1") {
+      if (!authorized(true)) return;
+    } else {
+      if (!authorized()) return;
+      if (http.header("X-PowMR") != "1") { http.send(403); return; }
+    }
     uint32_t epoch=0;
     if(!unsignedArg("unix",epoch)||(http.hasArg("unix")&&!MonitorTime::plausible(epoch))){http.send(400);return;}
     if(http.arg("sync")=="1")monitorClock.request();
@@ -271,13 +261,19 @@ void startWeb() {
       d["last_good_age_ms"] = nullptr;
     jsonReply(d);
   });
+  http.on("/api/pair", HTTP_POST, pairDevice);
   http.on("/api/config", HTTP_GET, [] {
-    if (!authorized())
+    if (!authorized(false, true))
       return;
     auto &d = responseJson();
     auto &c = cfg.c;
-    d["adminName"] = c.adminName;
-    d["webAuth"] = c.webAuth;
+    d["pairing"] = network.pairing();
+    d["passwordSet"] = hasSettingsPassword(c.admin);
+    if (network.pairing()) {
+      d["secondsLeft"] = network.secondsLeft();
+      jsonReply(d);
+      return;
+    }
     d["ssid"] = c.ssid;
     d["hostname"] = c.hostname;
     d["ip"] = c.ip;
@@ -298,7 +294,7 @@ void startWeb() {
   });
   http.on("/api/config", HTTP_POST, configure);
   http.on("/api/networks", HTTP_GET, [] {
-    if (!authorized())
+    if (!authorized(false, true))
       return;
     int n = WiFi.scanComplete();
     auto &d = responseJson();
@@ -336,7 +332,7 @@ void startWeb() {
       http.send(404);
       return;
     }
-    if (!authorized())
+    if (!authorized(false, true))
       return;
     File f;
     if (fsMounted) {

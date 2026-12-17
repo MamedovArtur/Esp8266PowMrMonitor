@@ -19,7 +19,7 @@
     <main>
       <nav id="tabs"></nav>
       <output id="request-error" aria-live="polite" hidden></output>
-      <section id="overview">
+      <section id="overview" hidden>
         <div class="clock-row"><div><time id="esp-time">—</time><small id="clock-detail"></small></div>
           <button type="button" id="clock-sync" data-t="syncClock"></button></div>
         <div id="flow" class="flow"></div>
@@ -63,7 +63,8 @@
         <dl id="diag"></dl>
       </section>
       <section id="settings" hidden>
-        <h1 data-t="settings"></h1>
+        <h1 id="settings-title" data-t="settings"></h1>
+        <p id="setup-note" hidden></p>
         <label class="language-choice"
           ><span data-t="language"></span>
           <select id="lang">
@@ -84,5 +85,19 @@
         <output id="inv-status" aria-live="polite"></output>
       </section>
     </main>
+    <dialog id="authorize" aria-labelledby="auth-title">
+      <form id="auth-form">
+        <h2 id="auth-title" data-t="confirmChange"></h2>
+        <p id="auth-summary"></p>
+        <label><span data-t="currentPassword"></span>
+          <input id="current-password" type="password" autocomplete="off" required autofocus />
+        </label>
+        <output id="auth-error" role="alert"></output>
+        <div class="save-row">
+          <button type="button" id="auth-cancel" data-t="cancel"></button>
+          <button type="submit" data-t="applyInv"></button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

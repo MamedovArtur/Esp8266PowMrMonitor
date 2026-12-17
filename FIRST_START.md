@@ -6,30 +6,35 @@ Disconnect the inverter and external power from the ESP8266. Connect the board
 to your computer with a USB data cable. If the application or dashboard is
 missing, complete the [first installation](BUILD.md#first-installation).
 
-## Open the dashboard
+## Pair the monitor
 
-1. Wait for the board to boot. With factory settings it creates the
-   **PowMR-Setup** network. Join it from your phone or computer with the default
-   password `00000000` (eight zeros).
-2. Stay connected even if your phone reports no internet access. Open the
-   [setup page](http://192.168.4.1/) over HTTP.
-3. In **Settings → Account**, change the password and enable
-   **Require login to the web panel**. Login is off by default. The initial
-   username is `admin`. Choose an 8–32 byte password. The access point and
-   ArduinoOTA share this password.
-4. Save and wait for the restart. Rejoin `PowMR-Setup` with the new password and
-   sign in. If your phone remembers the old password, forget the network first.
+1. Hold the [D0 button](HARDWARE.md#oled-button) for five seconds. The OLED shows the setup
+   network, address, and time left. A Wi-Fi outage alone never starts pairing.
+2. Join **PowMR-Setup**. The network is open and accepts one client. Stay
+   connected even if your phone reports no internet. Open the
+   [setup page](http://192.168.4.1/).
+3. Scan for your 2.4 GHz network or enter its SSID. Enter its Wi-Fi password.
+   Set and confirm a separate settings password of 8–32 UTF-8 bytes.
+   The old factory value `00000000` is invalid.
+4. Save and rejoin your home network. Open [powmr.local](http://powmr.local/)
+   or the address on the OLED NETWORK page. Check the version and uptime
+   in **Diagnostics**. With the inverter disconnected, expect `N/A` readings
+   and UART timeouts.
 
-## Connect to home Wi-Fi
+**Pair in a trusted place.** HTTP sends passwords without encryption. Pairing
+interrupts the home Wi-Fi and MQTT connections. Hold D0 for another five
+seconds to cancel, or wait five minutes. Without a save, the board returns to
+its previous network.
 
-1. In **Settings → Wi-Fi**, choose a 2.4 GHz network and enter its password.
-   Leave the IP field blank for automatic addressing.
-2. Save and rejoin your home network. Once connected, the board turns off
-   `PowMR-Setup`.
-3. Open [powmr.local](http://powmr.local/). If the name does not resolve, find
-   the IP on the OLED NETWORK page or in your router’s client list.
-4. In **Diagnostics**, check the version, flash capacity (4,194,304 bytes), and
-   increasing uptime. Expect `N/A` readings without an inverter.
+## Change networks or passwords
+
+To pair again, enter the current settings password to save. Leave the new
+password fields blank to keep it. Pairing enables DHCP. Configure a static IP
+afterward under **Settings → Wi-Fi** if needed.
+
+Viewing needs no login. For each save or inverter write, enter the current
+password without a username. Change it under **Settings → Settings password**.
+After restart, ArduinoOTA uses the new password too.
 
 ## Test without an inverter
 
@@ -61,8 +66,8 @@ ports closed to the internet.
 
 | Symptom | Action |
 |---|---|
-| `PowMR-Setup` is missing | Check the router’s clients. Wait over 30 seconds after loss of the saved network. |
+| `PowMR-Setup` is missing | Hold D0 for five seconds and check the OLED timer. |
 | HTTP 503 | Check LittleFS. Install both images on a new board. Back up existing history first. |
 | Blank display | The OLED sleeps after a minute of inactivity. Press the [D0 button](HARDWARE.md#oled-button) or open the dashboard. |
-| Lost password | Send `RESET-ADMIN` followed by a newline in the USB console at 115200 baud. After restart, sign in as `admin` with the factory password and change it. |
+| Lost password | Send `RESET-ADMIN` and a newline over USB at 115200 baud. After restart, pair again to set a new password. |
 | Old settings remain | An update preserves the settings sector. Use the saved address and password. |

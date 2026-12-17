@@ -6,9 +6,6 @@
 
 ### Added
 
-- English is now the default language for all guides. Each page links to its
-  Russian and Ukrainian versions.
-
 ### Changed
 
 ### Deprecated
@@ -18,6 +15,24 @@
 ### Fixed
 
 ### Security
+
+## [0.5.0] - 2026-12-17
+
+### Breaking changes
+
+- Hold D0 for five seconds to [pair over Wi-Fi](FIRST_START.md). The open
+  setup network closes after five minutes. Network loss no longer opens it.
+- Anyone on the LAN can read the dashboard. Saves require HTTP Basic with
+  an empty username. Remove `adminName` and `webAuth` from [API](API.md)
+  requests. Use a trusted network because HTTP sends passwords in clear text.
+- [Upgrade both the application and dashboard](BUILD.md). Export history
+  before `--install` replaces LittleFS. Pair if the password is missing or
+  still `00000000` to enable saves and ArduinoOTA.
+
+### Added
+
+- English is now the default language for all guides. Each page links to its
+  Russian and Ukrainian versions.
 
 ## [0.4.0] - 2026-12-17
 

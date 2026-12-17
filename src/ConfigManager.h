@@ -3,7 +3,10 @@
 #include "InverterProtocol.h"
 #include "Simulation.h"
 #include <EEPROM.h>
-constexpr char defaultAdminPassword[] = "00000000";
+inline bool hasSettingsPassword(const char *password) {
+  const size_t n = strnlen(password, 33);
+  return n >= 8 && n <= 32 && strcmp(password, "00000000") != 0;
+}
 struct MonitorConfig {
   uint32_t magic;
   char ssid[33], wifiPass[65], admin[33], hostname[33], broker[65], user[65],
@@ -13,13 +16,13 @@ struct MonitorConfig {
   uint16_t mqttPort;
   uint8_t slave, poll;
   uint8_t displayMode, simulationMode;
-  char adminName[33];
-  uint8_t webAuth; // Occupies the padding before the v3 checksum.
+  char legacyName[33];
+  uint8_t legacyAuth; // Occupies the padding before the v3 checksum.
   uint16_t checksum;
   char discoveryPrefix[49], previousDiscovery[49], model[49];
   uint16_t extendedChecksum;
 };
-static_assert(offsetof(MonitorConfig, checksum) == offsetof(MonitorConfig, adminName) + 34,
+static_assert(offsetof(MonitorConfig, checksum) == offsetof(MonitorConfig, legacyName) + 34,
               "The v3 EEPROM checksum offset must stay unchanged");
 class ConfigManager {
   static uint16_t sum(const MonitorConfig &c) {
@@ -37,6 +40,8 @@ public:
       strcpy(next.model,"POW-HVM4.2K-24V-E");
       next.magic=0x504d0005;
     }
+    memset(next.legacyName, 0, sizeof(next.legacyName));
+    next.legacyAuth = 0;
     next.checksum = sum(next);
     next.extendedChecksum=Rtu::crc(reinterpret_cast<const uint8_t*>(&next),offsetof(MonitorConfig,extendedChecksum));
     EEPROM.put(0, next);
@@ -53,15 +58,15 @@ public:
         sum(c) == c.checksum && c.displayMode <= ButtonOnly &&
         c.simulationMode <= Simulation::Blackout) {
       if (c.magic == 0x504d0004)
-        return c.webAuth <= 1 && save(c);
+        return c.legacyAuth <= 1 && save(c);
       c.magic = 0x504d0004;
-      c.webAuth = 0;
+      c.legacyAuth = 0;
       return save(c);
     }
     // Each extension starts at the preceding format's checksum offset.
     const bool version1 = c.magic == 0x504d0001;
     const size_t oldSize = version1 ? offsetof(MonitorConfig, displayMode)
-                                    : offsetof(MonitorConfig, adminName);
+                                    : offsetof(MonitorConfig, legacyName);
     uint16_t oldChecksum;
     EEPROM.get(oldSize, oldChecksum);
     if ((version1 || c.magic == 0x504d0002) &&
@@ -71,22 +76,19 @@ public:
         c.displayMode = AutoScroll;
         c.simulationMode = 0;
       }
-      memset(c.adminName, 0, sizeof(c.adminName));
-      strcpy(c.adminName, "admin");
-      c.webAuth = 0;
+      memset(c.legacyName, 0, sizeof(c.legacyName));
+      c.legacyAuth = 0;
       c.magic = 0x504d0004;
       return save(c);
     }
     c = {};
     c.magic = 0x504d0004;
-    strcpy(c.adminName, "admin");
     c.displayMode = AutoScroll;
     c.baud = 2400;
     c.slave = 5;
     c.mqttPort = 1883;
     strcpy(c.hostname, "powmr");
     snprintf(c.prefix, sizeof(c.prefix), "powmr/%06x", ESP.getChipId());
-    strcpy(c.admin, defaultAdminPassword);
     return save(c);
   }
 };
