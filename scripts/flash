@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+usage() {
+  local script_name
+  script_name="$(basename "$0")"
+  cat <<HELP
+Usage:
+  ${script_name} --list
+  ${script_name} --port <path> [options]
+
+Options:
+      --list             List connected serial ports.
+      --port <path>      USB serial port.
+      --profile <name>   monitor (default), diagnostic or simulation.
+      --baud <value>     460800 (default), 230400 or 115200.
+      --backup           Back up the full flash before updating.
+      --install          Back up, then replace the app and LittleFS. Deletes history.
+      --dry-run          Check images without opening a serial port.
+  -h, --help             Show this help.
+
+Examples:
+  ${script_name} --port /dev/ttyUSB0 --install
+  ${script_name} --port /dev/cu.usbserial-110 --backup
+HELP
+}
+
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+esac
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+exec "$ROOT/.venv/bin/python" "$ROOT/scripts/flash.py" "$@"

@@ -1,0 +1,92 @@
+#pragma once
+#include "DisplayPages.h"
+#include "InverterProtocol.h"
+#include "Simulation.h"
+#include <EEPROM.h>
+constexpr char defaultAdminPassword[] = "00000000";
+struct MonitorConfig {
+  uint32_t magic;
+  char ssid[33], wifiPass[65], admin[33], hostname[33], broker[65], user[65],
+      mqttPass[65], prefix[65];
+  char ip[16], gateway[16], mask[16], dns[16];
+  uint32_t baud;
+  uint16_t mqttPort;
+  uint8_t slave, poll;
+  uint8_t displayMode, simulationMode;
+  char adminName[33];
+  uint8_t webAuth; // Occupies the padding before the v3 checksum.
+  uint16_t checksum;
+  char discoveryPrefix[49], previousDiscovery[49], model[49];
+  uint16_t extendedChecksum;
+};
+static_assert(offsetof(MonitorConfig, checksum) == offsetof(MonitorConfig, adminName) + 34,
+              "The v3 EEPROM checksum offset must stay unchanged");
+class ConfigManager {
+  static uint16_t sum(const MonitorConfig &c) {
+    return Rtu::crc((const uint8_t *)&c, offsetof(MonitorConfig, checksum));
+  }
+
+public:
+  MonitorConfig c{};
+  bool save(MonitorConfig &next) {
+    if(next.magic!=0x504d0005){
+      memset(next.discoveryPrefix,0,sizeof next.discoveryPrefix);
+      memset(next.previousDiscovery,0,sizeof next.previousDiscovery);
+      memset(next.model,0,sizeof next.model);
+      strcpy(next.discoveryPrefix,"homeassistant");
+      strcpy(next.model,"POW-HVM4.2K-24V-E");
+      next.magic=0x504d0005;
+    }
+    next.checksum = sum(next);
+    next.extendedChecksum=Rtu::crc(reinterpret_cast<const uint8_t*>(&next),offsetof(MonitorConfig,extendedChecksum));
+    EEPROM.put(0, next);
+    if (!EEPROM.commit())
+      return false;
+    return true;
+  }
+  bool begin() {
+    EEPROM.begin(1024);
+    EEPROM.get(0, c);
+    if(c.magic==0x504d0005)
+      return sum(c)==c.checksum && c.extendedChecksum==Rtu::crc(reinterpret_cast<const uint8_t*>(&c),offsetof(MonitorConfig,extendedChecksum));
+    if ((c.magic == 0x504d0003 || c.magic == 0x504d0004) &&
+        sum(c) == c.checksum && c.displayMode <= ButtonOnly &&
+        c.simulationMode <= Simulation::Blackout) {
+      if (c.magic == 0x504d0004)
+        return c.webAuth <= 1 && save(c);
+      c.magic = 0x504d0004;
+      c.webAuth = 0;
+      return save(c);
+    }
+    // Each extension starts at the preceding format's checksum offset.
+    const bool version1 = c.magic == 0x504d0001;
+    const size_t oldSize = version1 ? offsetof(MonitorConfig, displayMode)
+                                    : offsetof(MonitorConfig, adminName);
+    uint16_t oldChecksum;
+    EEPROM.get(oldSize, oldChecksum);
+    if ((version1 || c.magic == 0x504d0002) &&
+        Rtu::crc(reinterpret_cast<const uint8_t *>(&c), oldSize) ==
+            oldChecksum) {
+      if (version1) {
+        c.displayMode = AutoScroll;
+        c.simulationMode = 0;
+      }
+      memset(c.adminName, 0, sizeof(c.adminName));
+      strcpy(c.adminName, "admin");
+      c.webAuth = 0;
+      c.magic = 0x504d0004;
+      return save(c);
+    }
+    c = {};
+    c.magic = 0x504d0004;
+    strcpy(c.adminName, "admin");
+    c.displayMode = AutoScroll;
+    c.baud = 2400;
+    c.slave = 5;
+    c.mqttPort = 1883;
+    strcpy(c.hostname, "powmr");
+    snprintf(c.prefix, sizeof(c.prefix), "powmr/%06x", ESP.getChipId());
+    strcpy(c.admin, defaultAdminPassword);
+    return save(c);
+  }
+};

@@ -1,0 +1,117 @@
+"""Local browser preview backed by the firmware's C++ scenario generator."""
+from collections import deque
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import parse_qs, urlsplit
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+import json
+import subprocess
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+FIELDS = "load_w battery_v battery_a_calc soc charge_w_calc grid_present_calc inverter_c grid_v pv_w".split()
+
+
+class Preview(BaseHTTPRequestHandler):
+    def reply(self, body, mime, status=200):
+        self.send_response(status)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        app = self.server
+        now = int(time.monotonic() - app.started)
+        if self.path == "/api/state":
+            data = subprocess.check_output([app.generator, str(app.scene), str(now)])
+            if not app.samples or now - app.samples[-1][0] >= 60:
+                metrics = json.loads(data)["metrics"]
+                app.samples.append([now] + [metrics[k] for k in FIELDS])
+            state = json.loads(data)
+            state.update(unix=int(time.time()), last_sync=app.epoch, time_source="browser")
+            self.reply(json.dumps(state).encode(), "application/json")
+        elif urlsplit(self.path).path in ("/api/history", "/history.csv"):
+            query = parse_qs(urlsplit(self.path).query)
+            start = int(query.get("from", [0])[0])
+            end = int(query.get("to", [2**32-1])[0])
+            records = [r for r in app.samples if start <= app.epoch+r[0] <= end]
+            if urlsplit(self.path).path == "/api/history":
+                fields = query.get("fields", [",".join(FIELDS)])[0].split(",")
+                daily = query.get("daily") == ["1"]
+                rows = [["unix_timestamp", "minutes"] + [k+s for k in fields for s in ("_sum" if daily else "","_low","_high","_count")]]
+                groups = {}
+                for record in records:
+                    stamp = app.epoch + record[0] - int(daily)
+                    key = datetime.fromtimestamp(stamp, ZoneInfo("Europe/Kyiv")).date() if daily else stamp
+                    groups.setdefault(key, []).append(record)
+                for group in groups.values():
+                    row = [app.epoch + group[0][0] - int(daily), len(group)]
+                    for k in fields:
+                        values = [r[1+FIELDS.index(k)] for r in group] if k in FIELDS else []
+                        valid = [v for v in values if v is not None]
+                        row.extend([sum(valid), min(valid), max(valid), len(valid)] if valid else [None,None,None,0])
+                    rows.append(row)
+            else:
+                rows = [["unix_timestamp","utc","local","uptime_s",*FIELDS]]
+                for record in records:
+                    stamp = app.epoch+record[0]
+                    dt = datetime.fromtimestamp(stamp,timezone.utc)
+                    rows.append([stamp,dt.isoformat(),dt.astimezone(ZoneInfo("Europe/Kyiv")).isoformat(),*record])
+            csv = "".join(",".join("" if v is None else str(v) for v in row) + "\n" for row in rows)
+            self.reply(csv.encode(), "text/csv")
+        elif self.path == "/api/inverter":
+            self.reply(b'{"fresh":false,"status":"idle","settings":[]}', "application/json")
+        elif self.path == "/api/diagnostics":
+            self.reply(json.dumps(dict(build="simulation" if app.scene else "monitor", uart="off", uptime_s=now)).encode(), "application/json")
+        elif self.path == "/api/config":
+            self.reply(json.dumps(dict(adminName="admin",hostname="localhost",poll=0,simulationMode=app.scene)).encode(), "application/json")
+        elif self.path == "/api/networks":
+            self.reply(b'{"ssids":[],"pending":false}', "application/json")
+        elif self.path in ("/", "/index.html", "/app.js", "/history.js", "/style.css", "/icons.woff2"):
+            name = self.path.lstrip("/") or "index.html"
+            mime = {"html":"text/html; charset=utf-8","js":"application/javascript","css":"text/css","woff2":"font/woff2"}[name.split(".")[-1]]
+            self.reply((ROOT / "data" / name).read_bytes(), mime)
+        else:
+            self.send_error(404)
+
+    def do_POST(self):
+        if self.path == "/api/time":
+            n=int(time.time())
+            self.reply(json.dumps(dict(unix=n,last_sync=n,time_source="browser")).encode(), "application/json")
+            return
+        if self.path != "/api/config":
+            self.send_error(405)
+            return
+        if self.headers.get("X-PowMR") != "1":
+            self.send_error(403)
+            return
+        size = int(self.headers.get("Content-Length", 0))
+        if size > 64 or size < 1:
+            self.send_error(400)
+            return
+        fields = parse_qs(self.rfile.read(size))
+        if set(fields) != {b"simulationMode"}:
+            self.send_error(405)
+            return
+        ids = fields[b"simulationMode"]
+        if len(ids) != 1 or ids[0] not in [str(i).encode() for i in range(4)]:
+            self.send_error(400)
+            return
+        self.server.scene = int(ids[0])
+        self.server.samples.clear()
+        self.reply(b"{}", "application/json")
+
+
+if __name__ == "__main__":
+    with TemporaryDirectory() as temp, HTTPServer(("127.0.0.1", 8787), Preview) as server:
+        server.generator = str(Path(temp) / "snapshot")
+        subprocess.run(["g++","-std=c++17",str(ROOT/"tools/sim_snapshot.cpp"),"-o",server.generator],check=True)
+        server.scene = 0
+        server.samples = deque(maxlen=120)
+        server.epoch=int(time.time())
+        server.started = time.monotonic()
+        print("PowMR simulation: http://127.0.0.1:8787", flush=True)
+        server.serve_forever()

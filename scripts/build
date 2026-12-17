@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+usage() {
+  local script_name
+  script_name="$(basename "$0")"
+  cat <<HELP
+Usage:
+  ${script_name}
+
+Options:
+  -h, --help    Show this help.
+
+Behavior:
+  Build monitor, diagnostic, simulation and LittleFS in artifacts/.
+HELP
+}
+
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+esac
+if [[ $# -gt 0 ]]; then
+  echo "[ERROR] Unknown option: $1" >&2
+  usage
+  exit 1
+fi
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+exec "$ROOT/.venv/bin/python" "$ROOT/scripts/build.py"

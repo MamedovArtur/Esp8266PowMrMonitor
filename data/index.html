@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#181b1f" />
+    <title>PowMR Monitor</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/history.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong
+        ><span class="icon icon-bolt" aria-hidden="true"></span> PowMR <span>Monitor</span> <span id="status" role="img" hidden></span
+      ></strong>
+      <button id="theme" aria-label="Theme">◐</button>
+    </header>
+    <main>
+      <nav id="tabs"></nav>
+      <output id="request-error" aria-live="polite" hidden></output>
+      <section id="overview">
+        <div class="clock-row"><div><time id="esp-time">—</time><small id="clock-detail"></small></div>
+          <button type="button" id="clock-sync" data-t="syncClock"></button></div>
+        <div id="flow" class="flow"></div>
+        <div id="energy" class="cards">
+          <article id="power-map">
+            <h2 data-t="powerMap"></h2>
+            <div id="routes">
+              <div id="node-grid"></div><i></i>
+              <strong>PowMR</strong>
+              <i></i><div id="node-load"></div>
+              <div id="node-pv"></div><i></i>
+              <i></i><div id="node-battery"></div>
+            </div>
+          </article>
+          <article id="daily">
+            <button id="week" aria-pressed="false" data-t="week"></button>
+            <h2 data-t="dailyEnergy"></h2>
+            <div id="totals"></div>
+          </article>
+        </div>
+        <section id="history" aria-labelledby="history-heading">
+          <div class="history-controls">
+            <h1 id="history-heading" data-t="history"></h1>
+            <label><span data-t="period"></span><select id="period"></select></label>
+            <div id="custom-range" hidden>
+              <label><span data-t="fromLocal"></span><input id="range-from" type="datetime-local"></label>
+              <label><span data-t="toLocal"></span><input id="range-to" type="datetime-local"></label>
+              <button id="range-go" data-t="showRange"></button>
+            </div>
+            <div class="history-nav"><button id="pan-back">‹</button><button id="zoom-in">＋</button>
+              <button id="zoom-out">−</button><button id="pan-next">›</button>
+              <a id="csv-range" data-t="csvRange"></a><a href="/history.csv" data-t="csvAll"></a></div>
+            <output id="range-label"></output>
+          </div>
+          <div id="charts" class="cards"></div>
+        </section>
+        <div id="cards" class="cards"></div>
+      </section>
+      <section id="diagnostics" hidden>
+        <h1 data-t="diagnostics"></h1>
+        <dl id="diag"></dl>
+      </section>
+      <section id="settings" hidden>
+        <h1 data-t="settings"></h1>
+        <label class="language-choice"
+          ><span data-t="language"></span>
+          <select id="lang">
+            <option value="ru">Русский</option>
+            <option value="uk">Українська</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <details class="display-settings"><summary data-t="overviewTiles"></summary>
+          <div id="tile-options"></div>
+        </details>
+        <details id="chart-settings" class="display-settings"><summary data-t="parameters"></summary><div id="history-fields"></div></details>
+        <div id="forms"></div>
+      </section>
+      <section id="inverterSettings" hidden>
+        <h1 data-t="inverterSettings"></h1>
+        <div id="inv-forms" class="cards"></div>
+        <output id="inv-status" aria-live="polite"></output>
+      </section>
+    </main>
+  </body>
+</html>
