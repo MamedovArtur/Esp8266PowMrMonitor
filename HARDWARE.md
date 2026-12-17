@@ -12,12 +12,19 @@ Use the inverter’s WiFi/RS232 interface through the MAX3232. Connect the
 inverter cable to the RS232 side of the converter. Never connect RS232 directly
 to GPIO.
 
-| HW-364B | MAX3232 |
-|---|---|
-| `3V3` | `VCC` |
-| `GND` | `GND` |
-| `D1 / GPIO5` (TX) | `T1IN / DIN1` |
-| `D2 / GPIO4` (RX) | `R1OUT / ROUT1` |
+Each row connects the listed pins. Before using the inverter’s 12 V output,
+verify the pinout, voltage, polarity, and available current for your model.
+
+| HW-364B | MAX3232 | MP1584 | Inverter |
+|---|---|---|---|
+| `3V3` | `VCC` | — | — |
+| `5V` | — | `OUT+` (5 V) | — |
+| — | — | `IN+` | `12V OUT` |
+| `GND` | `GND` | `GND` (`IN−`, `OUT−`) | `GND` |
+| `D1 / GPIO5` (TX) | `T1IN / DIN1` | — | — |
+| `D2 / GPIO4` (RX) | `R1OUT / ROUT1` | — | — |
+| — | `T1OUT / DOUT1` | — | `RX` (RS232) |
+| — | `R1IN / RIN1` | — | `TX` (RS232) |
 
 Some MAX3232 boards label `T1IN` as `TTL-RX` and `R1OUT` as `TTL-TX`.
 
