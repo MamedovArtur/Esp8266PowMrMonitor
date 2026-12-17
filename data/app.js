@@ -136,9 +136,21 @@ words("grid_seconds load_wh charge_wh discharge_wh discoveryPrefix",
 words("noSamples","Нет данных за период","Немає даних за період","No data in this period");
 words("linkStatus","Связь","Зв’язок","Connection");
 words("profile autoProfile genericProfile profileHelp readOnly identified manualProfile",
-  "Профиль инвертора|Автоопределение|WiFi-VM · общий|Для автоопределения включите опрос. Если инвертор не сообщает модель, используется общий профиль.|Только чтение. Запись доступна при ручном выборе POW-HVM4.2K-24V-E для этой модели.|Определено автоматически|Выбрано вручную",
-  "Профіль інвертора|Автовизначення|WiFi-VM · загальний|Для автовизначення ввімкніть опитування. Якщо інвертор не повідомляє модель, діє загальний профіль.|Лише читання. Запис доступний за ручного вибору POW-HVM4.2K-24V-E для цієї моделі.|Визначено автоматично|Вибрано вручну",
-  "Inverter profile|Auto-detect|WiFi-VM · generic|Enable polling for detection. If the inverter provides no known model, the generic profile applies.|Read only. To write to a POW-HVM4.2K-24V-E, select that model manually.|Auto-detected|Selected manually");
+  "Профиль инвертора|Автоопределение|WiFi-VM · общий|Для автоопределения включите опрос. Если инвертор не сообщает модель, используется общий профиль.|Только чтение. Для записи нужны активный опрос и ручной выбор поддерживаемой модели.|Определено автоматически|Выбрано вручную",
+  "Профіль інвертора|Автовизначення|WiFi-VM · загальний|Для автовизначення ввімкніть опитування. Якщо інвертор не повідомляє модель, діє загальний профіль.|Лише читання. Для запису потрібні активне опитування й ручний вибір підтримуваної моделі.|Визначено автоматично|Вибрано вручну",
+  "Inverter profile|Auto-detect|WiFi-VM · generic|Enable polling for detection. If the inverter provides no known model, the generic profile applies.|Read only. Enable polling and manually select a supported model to write settings.|Auto-detected|Selected manually");
+words("allowUnverified lockedProfile",
+  "Разрешить запись на непроверенной модели|Запись выключена. Разрешение можно дать в настройках профиля инвертора.",
+  "Дозволити запис на неперевіреній моделі|Запис вимкнено. Дозвіл можна надати в налаштуваннях профілю інвертора.",
+  "Allow writes on an unverified model|Writes are disabled. You can allow them in the inverter profile settings.");
+words("espHomeLimits",
+  "Запись не проверена. Сверьте режимы и токи с меню вашей ревизии инвертора.",
+  "Запис не перевірено. Звірте режими та струми з меню вашої ревізії інвертора.",
+  "Writes are unverified. Check modes and currents against your inverter’s menu before saving.");
+words("swapPower swapHelp",
+  "Поменять полную и активную мощность местами|Меняет назначение регистров 4512 и 4513 для новых измерений. Сверьте Вт и ВА с экраном инвертора.",
+  "Поміняти повну й активну потужність місцями|Змінює призначення регістрів 4512 і 4513 для нових вимірювань. Звірте Вт і ВА з дисплеєм інвертора.",
+  "Swap apparent and active power|Swaps registers 4512 and 4513 for new readings. Check W and VA against the inverter display.");
 const language = ["ru", "uk", "en"];
 let pairing = false, passwordSet = false, expiresAt = 0;
 let lang = localStorage.lang || "ru",
@@ -401,8 +413,10 @@ let inverterData = null, sendingInv = false;
 function inverterValue(key, value) {
   if (value == null) return "—";
   if (key >= 5) return value + " A";
+  if (key === 3 && inverterData?.solarFirstCode === 0)
+    return t(["solarFirst", "bothSources", "solarOnly"][value] ?? String(value));
   const labels = key === 3 ? ["gridFirst", "solarFirst", "bothSources", "solarOnly"]
-    : key === 4 ? ["USB", "SUB", "SBU"] : ["invOff", "invOn"];
+    : key === 4 ? ["USB", "SUB", "SBU", "MKS"] : ["invOff", "invOn"];
   return t(labels[value] ?? String(value));
 }
 function setupInverterForm() {
@@ -428,13 +442,14 @@ function setupInverterForm() {
 function renderInverter() {
   const data = inverterData;
   Array.from($("inv-forms").children).forEach((form, key) => {
-    const [current, min, max, step] = data?.settings[key] || [];
+    const [current, min, max, step, extra] = data?.settings[key] || [];
     const select = form.querySelector("select");
-    const signature = JSON.stringify([current, min, max, step]);
+    const signature = JSON.stringify([current, min, max, step, extra, data?.profile]);
     if (signature !== select.dataset.signature) {
       select.dataset.signature = signature;
       select.replaceChildren();
       el("option", t("chooseInv"), select).value = "";
+      if (extra != null) el("option", inverterValue(key, extra), select).value = extra;
       for (let v = min; v <= max && step > 0; v += step)
         el("option", inverterValue(key, v), select).value = v;
     }
@@ -443,7 +458,8 @@ function renderInverter() {
     form.querySelector("button").disabled = select.disabled || !select.value || Number(select.value) === current;
   });
   const status = [];
-  if (data?.writable === false) status.push(t("readOnly"));
+  if (data?.writable === false) status.push(t(data.espHomeLimits && !data.allowUnverified ? "lockedProfile" : "readOnly"));
+  if (data?.espHomeLimits) status.push(t("espHomeLimits"));
   if (!data?.fresh) status.push(t("invOffline"));
   if (data && data.status !== "idle")
     status.push(t(invKeys[data.setting]) + " → " + inverterValue(data.setting, data.target) + " · " + t(data.status));
@@ -538,7 +554,9 @@ function addField(container, key, cfg) {
           : null;
   const input = el(choices ? "select" : "input", null, label);
   input.name = key;
-  if (choices) choices.forEach((k, i) => (el("option", t(k), input).value = i));
+  if (choices) choices.forEach((k, i) => {
+    if (k) el("option", t(k), input).value = i;
+  });
   if (["wifiPass", "mqttPass", "admin", "repeatPassword"].includes(key)) {
     input.type = "password";
     input.autocomplete = "new-password";
@@ -621,8 +639,32 @@ async function loadConfig(cfg) {
         const field = addField(form, key, cfg);
         el("small", t("profileHelp"), form);
         const note = el("small", t("readOnly"), form);
-        field.onchange = () => { note.hidden = field.value === "2"; };
+        const consent = el("label", null, form);
+        consent.className = "advanced-toggle";
+        const allow = el("input", null, consent);
+        allow.type = "checkbox";
+        allow.name = "allowUnverified";
+        el("span", t("allowUnverified"), consent);
+        field.onchange = () => {
+          const id = Number(field.value);
+          const fallback = cfg.espHomeProfiles?.includes(id);
+          consent.hidden = allow.disabled = !fallback || cfg.allowUnverified == null;
+          allow.checked = false;
+          note.hidden = !fallback && (cfg.writeProfiles ?? [2]).includes(id);
+          note.textContent = t(fallback ? "espHomeLimits" : "readOnly");
+        };
         field.onchange();
+        allow.checked = !allow.disabled && !!cfg.allowUnverified;
+        if (cfg.swapPower != null) {
+          const label = el("label", null, form);
+          label.className = "advanced-toggle";
+          const swap = el("input", null, label);
+          swap.type = "checkbox";
+          swap.name = "swapPower";
+          swap.checked = Boolean(cfg.swapPower);
+          el("span", t("swapPower"), label);
+          el("small", t("swapHelp"), form);
+        }
         continue;
       }
       if (key === "admin") {
@@ -669,6 +711,10 @@ async function loadConfig(cfg) {
       save.disabled = true;
       try {
         const values = new FormData(form);
+        const allow = form.elements.namedItem("allowUnverified");
+        if (allow && !allow.disabled) values.set("allowUnverified", allow.checked ? "1" : "0");
+        const swap = form.elements.namedItem("swapPower");
+        if (swap) values.set("swapPower", swap.checked ? "1" : "0");
         const bytes = value => new TextEncoder().encode(value).length;
         if (values.has("admin")) {
           const password = values.get("admin");

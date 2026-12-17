@@ -14,7 +14,9 @@ import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILES = re.findall(r'"([^"]+)"', (ROOT / "src/InverterProfile.h").read_text().split("names[] = {")[1].split("};")[0])
+# Keep empty slots so saved profile IDs stay aligned with the firmware.
+PROFILES = re.findall(r'"([^"]*)"', (ROOT / "src/InverterProfile.h").read_text().split("names[] = {")[1].split("};")[0])
+FALLBACK = [3, 4, 6, 8, 9, 11, 12]
 FIELDS = "load_w battery_v battery_a_calc soc charge_w_calc grid_present_calc inverter_c grid_v pv_w".split()
 
 
@@ -77,7 +79,8 @@ class Preview(BaseHTTPRequestHandler):
             if app.pairing:
                 config["secondsLeft"] = max(0, 300 - now)
             else:
-                config.update(profiles=PROFILES, profile=app.profile, hostname="localhost", poll=0, simulationMode=app.scene)
+                config.update(profiles=PROFILES, writeProfiles=[2, 5, 7, 13], allowUnverified=app.allow_unverified,
+                              espHomeProfiles=FALLBACK, profile=app.profile, swapPower=app.swap_power, hostname="localhost", poll=0, simulationMode=app.scene)
             self.reply(json.dumps(config).encode(), "application/json")
         elif self.path == "/api/networks":
             self.reply(b'{"ssids":[],"pending":false}', "application/json")
@@ -127,11 +130,25 @@ class Preview(BaseHTTPRequestHandler):
             app.password = password
             self.reply(b"{}", "application/json")
             return
-        if set(fields) == {b"profile"}:
-            if fields[b"profile"] not in [[str(i).encode()] for i in range(len(PROFILES))]:
+        if b"profile" in fields and set(fields) <= {b"profile", b"swapPower", b"allowUnverified"}:
+            if fields[b"profile"] not in [[str(i).encode()] for i, name in enumerate(PROFILES) if name]:
                 self.send_error(400)
                 return
-            app.profile = int(fields[b"profile"][0])
+            selected = int(fields[b"profile"][0])
+            allow = app.allow_unverified if selected == app.profile else False
+            if b"allowUnverified" in fields:
+                value = fields[b"allowUnverified"]
+                if value not in ([b"0"], [b"1"]) or (value == [b"1"] and selected not in FALLBACK):
+                    self.send_error(400)
+                    return
+                allow = value == [b"1"]
+            if b"swapPower" in fields:
+                if fields[b"swapPower"] not in ([b"0"], [b"1"]):
+                    self.send_error(400)
+                    return
+                app.swap_power = int(fields[b"swapPower"][0])
+            app.profile = selected
+            app.allow_unverified = allow
             self.reply(b"{}", "application/json")
             return
         if set(fields) != {b"simulationMode"}:
@@ -156,6 +173,8 @@ if __name__ == "__main__":
         server.pairing = args.pair
         server.password = b"" if args.pair else b"demo-only"
         server.profile = 0
+        server.allow_unverified = False
+        server.swap_power = 0
         server.scene = 0
         server.samples = deque(maxlen=120)
         server.epoch=int(time.time())

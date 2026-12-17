@@ -25,7 +25,9 @@ inline void request(uint8_t id, uint8_t (&p)[8]) {
 struct Setting {
   uint16_t writeAddress, readAddress, mask;
   uint8_t minimum, maximum, step;
+  uint8_t extra = 0; // Optional isolated choice below the regular range.
   bool allows(unsigned value) const {
+    if (extra && value == extra) return true;
     return value >= minimum && value <= maximum && (value - minimum) % step == 0;
   }
 };
@@ -48,7 +50,7 @@ inline void writeSetting(uint8_t id, const Setting &s, uint8_t value, uint8_t (&
 }
 enum Result { Ok, Format, Crc, Exception };
 inline Result decode(const uint8_t *p, size_t n, uint8_t id,
-                     InverterData &data) {
+                     InverterData &data, bool swapPower = false) {
   if (n < 5 || p[0] != id)
     return Format;
   if (crc(p, n) != 0)
@@ -73,8 +75,8 @@ inline Result decode(const uint8_t *p, size_t n, uint8_t id,
   d.v[DischargeA] = readRegister(4509);
   d.v[OutV] = readRegister(4510) / 10.f;
   d.v[OutHz] = readRegister(4511) / 10.f;
-  d.v[LoadVA] = readRegister(4512);
-  d.v[LoadW] = readRegister(4513);
+  d.v[LoadVA] = readRegister(swapPower ? 4513 : 4512);
+  d.v[LoadW] = readRegister(swapPower ? 4512 : 4513);
   d.v[LoadPct] = readRegister(4514);
   d.derive();
   data = d;

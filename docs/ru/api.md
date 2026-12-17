@@ -89,11 +89,36 @@ POST изменяет только переданные поля. `ssid`, `wifiP
 автоматическое совпадение. Заданное вручную имя модели MQTT имеет приоритет
 при публикации в Home Assistant.
 
-Проверьте `writable` в `GET /api/inverter`. Для записи нужны профиль 2 и
-активный опрос. Другие профили возвращают HTTP 403. Для этой ревизии
-параметры 5 и 6 (программы 02 и 11) принимают значения от 10 до 90 А с шагом
-10 А. Общий лимит ограничивает и заряд от сети. Перед изменением проверьте
-ограничения аккумулятора и BMS.
+Пропускайте пустые элементы `profiles` с сохранением индексов. ID 10
+исключён, ID 13 выбирает POW-HVM6.2K-48V-E. В `writeProfiles` перечислены
+модели с разрешённой по умолчанию записью. Для модели из `espHomeProfiles`
+передайте `profile` и `allowUnverified=1` вместе через POST. Значение 0
+отзывает разрешение. При смене модели оно сбрасывается. `swapPower=1`
+меняет местами 4512 и 4513 для новых измерений.
+
+Проверьте `writable` в `GET /api/inverter`. Для записи нужны активный опрос,
+свежие данные, ручной профиль и пароль. При запрете записи сервер возвращает
+403. Пятый элемент строки `settings` добавляет отдельное значение ниже
+диапазона. `solarFirstCode` задаёт код приоритета солнца в программе 16.
+Сверяйте меню с LCD, поскольку [коды зависят от ревизии][modes].
+
+По [инструкции K-E][K-E manual] программа 02 допускает 10–120 А, а программа
+11 — 2 А или 10–100 А. Шаг обоих диапазонов составляет 10 А. Общий лимит
+также ограничивает ток от сети. См. инструкции [1.5H/2.4H],
+[2H/3.2H], [серии M][M series] и [8.2M/10.2M]. У 3.6M и 6.2M верхняя
+граница от сети оставлена на уровне 60 А из [ESPHome]. Более высокие
+значения в доступной копии меню не удалось надёжно разобрать. Дополнительно
+проверены [данные владельца 4.2M][4.2M report] и [карта 10.2M][10.2M register map].
+
+[modes]: https://github.com/odya-kun/esphome-powmr-hybrid-inverter/pull/81/files
+[K-E manual]: https://manuals.plus/m/dcf4c3a44c280052e5c80d007a19e9aaa46e47bebecb6c4b2d9b09ea3cc67acb_optim.pdf#page=20
+[1.5H/2.4H]: https://github.com/odya-kun/esphome-powmr-hybrid-inverter/blob/main/docs/POW-HVM2.4H-24V.pdf
+[2H/3.2H]: https://github.com/odya-kun/esphome-powmr-hybrid-inverter/blob/main/docs/POW-HVM3.2H-24V.pdf
+[M series]: https://www.scribd.com/document/708522259/Pow-Hvm4-2m-Pow-Hvm3-6m-User-Manual
+[8.2M/10.2M]: https://manuals.plus/m/58afc30d4cfcf8372a69f7e90e4ba686e79df3cc727ab31dfa82a7d0cec05d00
+[ESPHome]: https://github.com/odya-kun/esphome-powmr-hybrid-inverter/blob/main/src/modules/inverter.yaml#L734-L766
+[4.2M report]: https://github.com/odya-kun/esphome-powmr-hybrid-inverter/issues/26
+[10.2M register map]: https://github.com/odya-kun/esphome-powmr-hybrid-inverter/pull/69/files
 
 ## MQTT
 

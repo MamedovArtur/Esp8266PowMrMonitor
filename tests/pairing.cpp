@@ -117,9 +117,37 @@ int main() {
   assert(http.status == 200 && cfg.begin());
   assert(!strcmp(cfg.c.admin, "new-password") && !strcmp(cfg.c.broker, "broker.example"));
   assert(!*cfg.c.legacyName && !cfg.c.legacyAuth && !cfg.c.profile && !*cfg.c.wifiPass);
+  assert(!cfg.c.swapPower);
+  cfg.c.swapPower = 1;
+  assert(cfg.save(cfg.c) && cfg.begin() && cfg.c.swapPower == 1);
+  cfg.c.swapPower = 2;
+  assert(!cfg.save(cfg.c) && cfg.begin() && cfg.c.swapPower == 1);
+  cfg.c.swapPower = 0;
   cfg.c.profile = Profile::Hvm42E;
-  assert(cfg.save(cfg.c) && cfg.begin() && cfg.c.profile == Profile::Hvm42E);
+  assert(cfg.save(cfg.c) && cfg.begin() && cfg.c.profile == Profile::Hvm42E && !cfg.c.swapPower);
   cfg.c.profile = Profile::count;
-  assert(!cfg.save(cfg.c) && cfg.begin() && cfg.c.profile == Profile::Hvm42E);
+  assert(!cfg.save(cfg.c) && cfg.begin() && cfg.c.profile == Profile::Hvm42E && !cfg.c.swapPower);
+  previous = cfg.c;
+  previous.profile = 10;
+  previous.poll = 1;
+  assert(!cfg.save(previous));
+  previous.checksum = Rtu::crc(reinterpret_cast<const uint8_t *>(&previous),
+                               offsetof(MonitorConfig, checksum));
+  previous.extendedChecksum = Rtu::crc(reinterpret_cast<const uint8_t *>(&previous),
+                                       offsetof(MonitorConfig, extendedChecksum));
+  EEPROM.put(0, previous);
+  for (int boot = 0; boot < 2; ++boot) {
+    assert(cfg.begin() && cfg.c.profile == Profile::Generic && !cfg.c.poll);
+    assert(!strcmp(cfg.c.broker, "broker.example") && !strcmp(cfg.c.admin, "new-password"));
+  }
+  cfg.c.profile = 11;
+  assert(cfg.save(cfg.c) && cfg.begin() && cfg.c.profile == Profile::Hvm62M);
+  assert(!cfg.c.allowedProfile);
+  cfg.c.allowedProfile = cfg.c.profile;
+  assert(cfg.save(cfg.c) && cfg.begin() && cfg.c.allowedProfile == 11);
+  cfg.c.profile = 12;
+  assert(cfg.save(cfg.c) && cfg.begin() && !cfg.c.allowedProfile);
+  cfg.c.profile = 11;
+  assert(cfg.save(cfg.c) && cfg.begin() && !cfg.c.allowedProfile);
   puts("PASS pairing, timeout, interface isolation, password checks and v0.4 migration");
 }

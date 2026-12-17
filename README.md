@@ -30,34 +30,39 @@ Viewing is open on the local network. Each save requires the settings password.
 
 ## Inverter compatibility
 
-| Model | Telemetry |
-|---|---|
-| POW-HVM4.2K-24V-E | Tested with this monitor |
-| POW-HVM1.5H-12V | Protocol tested by other projects |
-| POW-HVM2.0H-12V | Protocol tested by other projects |
-| POW-HVM2.4H-24V | Protocol tested by other projects |
-| POW-HVM3.2H-24V | Protocol tested by other projects |
-| POW-HVM10.2M | Protocol tested by other projects |
-| POW-HVM3.6M-24V | Potentially compatible |
-| POW-HVM4.2M-24V | Potentially compatible |
-| POW-HVM5.5K-48V | Potentially compatible |
-| POW-HVM6.2M-48V | Potentially compatible |
-| POW-HVM8.2M | Potentially compatible |
+| Model | Telemetry | Writes | Total, A | Grid, A |
+|---|---|---|---:|---:|
+| POW-HVM4.2K-24V-E | Compatible | Enabled | 10–120 | 2, 10–100 |
+| POW-HVM6.2K-48V-E | Compatible | Enabled | 10–120 | 2, 10–100 |
+| POW-HVM1.5H-12V | Compatible | Opt-in | 10–80 | 2, 10–60 |
+| POW-HVM2.0H-12V | Compatible | Opt-in | 10–80 | 2, 10–60 |
+| POW-HVM2.4H-24V | Compatible | Enabled | 10–80 | 2, 10–60 |
+| POW-HVM3.2H-24V | Compatible | Opt-in | 10–80 | 2, 10–60 |
+| POW-HVM3.6M-24V | Compatible | Opt-in | 10–120 | 2, 10–60 |
+| POW-HVM4.2M-24V | Compatible | Opt-in | 10–140 | 2, 10–100 |
+| POW-HVM6.2M-48V | Compatible | Opt-in | 10–120 | 2, 10–60 |
+| POW-HVM8.2M | Compatible | Opt-in | 10–160 | 2, 10–140 |
+| POW-HVM10.2M | Compatible | Enabled | 10–160 | 2, 10–140 |
+| POW-LVM3.6M-24V | Presumed compatible | — | — | — |
+| POW-LVM6.2M-48V | Presumed compatible | — | — | — |
 
-The other models come from [powmr_comm] and [ESPHome PowMR]. Before connecting
-a different revision, verify the [pinout and power supply](HARDWARE.md).
-All profiles use the same [register map](PROTOCOL.md). Compare readings
-with the inverter display, especially watts and VA.
+“Compatible” refers to WiFi-VM telemetry. Only the HVM4.2K-24V-E was
+tested with this monitor. The owner reports the same behavior on the
+6.2K-48V-E. Other entries use [ESPHome PowMR] and [powmr_comm]. The
+[LVM3.6M project] reads shorter blocks. Both LVM models still need tests
+with our 45-register request. Verify the [connector](HARDWARE.md) first.
 
-In **Settings → Inverter profile**, choose **Auto-detect**, generic WiFi-VM,
-or the exact model. With polling enabled, Auto tries to read the model name
-once after the first valid reply. Support for identification on PowMR is
-unconfirmed. If the name is missing or unknown, Auto uses generic WiFi-VM.
+In **Settings → Inverter profile**, select the exact model and enable polling.
+Auto and generic WiFi-VM are read-only. For opt-in models, check **Allow
+writes on an unverified model** and save with your password. Changing models
+clears consent. Verify the modes and current limits on the inverter first.
+Use **Swap apparent and active power** if W and VA are reversed.
 
-**Upgrading to 0.6.0** switches existing installations to Auto. Update both
-the firmware and dashboard. Only manual selection of POW-HVM4.2K-24V-E on
-that model allows inverter writes. All other profiles are read-only.
+The table lists software choices for programs 02 and 11 in 10 A steps.
+2 A is a separate choice. Check battery and BMS limits before writing.
+See [range sources](API.md#inverter-profile).
 
+[LVM3.6M project]: https://github.com/stdevPavelmc/esp32-powmr-dongle/blob/main/src/modbus.cpp
 [powmr_comm]: https://github.com/leodesigner/powmr_comm#compatibility
 [ESPHome PowMR]: https://github.com/odya-kun/esphome-powmr-hybrid-inverter#compatibility
 
@@ -70,7 +75,7 @@ that model allows inverter writes. All other profiles are read-only.
 - MQTT Device Discovery for Home Assistant with a separate simulator profile.
 - Application updates over USB and ArduinoOTA.
 
-**Upgrading to 0.6.0 from an earlier version?** Update both the application and
+**Upgrading to 0.6.1 from an earlier version?** Update both the application and
 the dashboard. Export the history first. The installer’s `--install` option
 backs up the flash, then replaces LittleFS and erases history and counters.
 An application-only update leaves the old dashboard in place.

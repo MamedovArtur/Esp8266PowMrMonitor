@@ -16,6 +16,19 @@
 
 ### Security
 
+## [0.6.1] - 2026-12-17
+
+### Changed
+
+- Both K-E profiles now offer 10–120 A total and 2 A or 10–100 A from the grid.
+- [Manual profiles](README.md#inverter-compatibility) now have separate
+  current ranges. Writes on seven unverified models require explicit consent.
+- The retired HVM5.5K-48V profile switches to generic WiFi-VM with polling off.
+
+### Added
+
+- Select POW-HVM6.2K-48V-E or swap watts and VA for future measurements.
+
 ## [0.6.0] - 2026-12-17
 
 ### Breaking changes

@@ -74,10 +74,19 @@ void configure() {
       number("slave", 1, 247, next.slave) &&
       number("mqttPort", 1, 65535, next.mqttPort) &&
       number("poll", 0, 1, next.poll) &&
+      number("swapPower", 0, 1, next.swapPower) &&
       number("profile", 0, Profile::count - 1, next.profile) &&
+      Profile::selectable(next.profile) &&
       number("displayMode", HomeOnly, ButtonOnly, next.displayMode) &&
       number("simulationMode", Simulation::Off, Simulation::Blackout,
              next.simulationMode);
+  if (next.profile != cfg.c.profile) next.allowedProfile = 0;
+  if (http.hasArg("allowUnverified")) {
+    uint8_t allow = 0;
+    valid &= http.hasArg("profile") && number("allowUnverified", 0, 1, allow) &&
+             (!allow || Profile::usesEspHome(next.profile));
+    next.allowedProfile = allow ? next.profile : 0;
+  }
   if (!http.hasArg("simulationMode") && http.hasArg("simulationEnabled")) {
     uint8_t enabled = 0;
     valid &= number("simulationEnabled", 0, 1, enabled);
@@ -143,6 +152,10 @@ void startWeb() {
     auto &d = responseJson();
     d["fresh"] = uart.fresh;
     d["writable"] = uart.writable();
+    d["profile"] = uart.profile();
+    d["solarFirstCode"] = uart.limits(3).maximum == 2 ? 0 : 1;
+    d["espHomeLimits"] = Profile::usesEspHome(cfg.c.profile);
+    d["allowUnverified"] = Profile::usesEspHome(cfg.c.profile) && cfg.c.profile == cfg.c.allowedProfile;
     d["status"] = uart.status;
     d["setting"] = uart.setting;
     d["target"] = uart.target;
@@ -150,10 +163,11 @@ void startWeb() {
     for (unsigned i = 0; i < Rtu::settingCount; ++i) {
       auto row = rows.createNestedArray();
       if (uart.fresh) row.add(uart.values[i]); else row.add(nullptr);
-      const auto &s = Rtu::settings[i];
+      const auto s = uart.limits(i);
       row.add(s.minimum);
       row.add(s.maximum);
       row.add(s.step);
+      if (s.extra) row.add(s.extra);
     }
     jsonReply(d);
   });
@@ -293,8 +307,16 @@ void startWeb() {
     d["slave"] = c.slave;
     d["poll"] = c.poll;
     d["profile"] = c.profile;
+    d["swapPower"] = c.swapPower;
+    d["allowUnverified"] = Profile::usesEspHome(c.profile) && c.profile == c.allowedProfile;
     auto profiles = d.createNestedArray("profiles");
-    for (auto name : Profile::names) profiles.add(name);
+    auto writable = d.createNestedArray("writeProfiles");
+    auto espHome = d.createNestedArray("espHomeProfiles");
+    for (uint8_t i = 0; i < Profile::count; ++i) {
+      profiles.add(Profile::names[i]);
+      if (Profile::supportsWrites(i)) writable.add(i);
+      if (Profile::usesEspHome(i)) espHome.add(i);
+    }
     d["displayMode"] = c.displayMode;
     d["simulationEnabled"] = c.simulationMode != Simulation::Off ? 1 : 0;
     d["simulationMode"] = c.simulationMode;

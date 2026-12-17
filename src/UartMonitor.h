@@ -11,6 +11,7 @@ class UartMonitor {
   uint32_t sent = 0, lastByte = 0, period = 3000;
   unsigned gap = 20;
 
+  bool writeEnabled = false;
   bool probeDue = false, probing = false;
   uint8_t selected = Profile::Auto, resolved = Profile::Generic;
   uint32_t probeSent = 0;
@@ -31,10 +32,12 @@ public:
   bool pending() const { return phase != Idle; }
   const char *model() const { return Profile::names[resolved]; }
   bool identified() const { return selected == Profile::Auto && resolved > Profile::Generic; }
-  bool writable() const { return active && selected == Profile::Hvm42E; }
+  bool writable() const { return active && writeEnabled; }
+  uint8_t profile() const { return resolved; }
+  Rtu::Setting limits(unsigned key) const { return Profile::setting(resolved, key); }
   bool submit(unsigned key, unsigned old, unsigned value) {
     if (!writable() || !fresh || pending() || key >= Rtu::settingCount ||
-        !Rtu::settings[key].allows(value) || values[key] != old || value == old)
+        !limits(key).allows(value) || values[key] != old || value == old)
       return false;
     setting = key;
     expected = old;
@@ -46,16 +49,19 @@ public:
   }
   bool fresh = false;
   Diagnostics stats;
-  void begin(unsigned baud, uint8_t slave, bool poll, uint8_t profile = Profile::Auto) {
+  void begin(unsigned baud, uint8_t slave, bool poll, uint8_t profile = Profile::Auto,
+             uint8_t allowedProfile = Profile::Auto) {
+    poll = poll && Profile::selectable(profile);
     active = poll;
-    selected = profile < Profile::count ? profile : Profile::Generic;
+    selected = Profile::selectable(profile) ? profile : Profile::Generic;
+    writeEnabled = Profile::supportsWrites(selected, allowedProfile);
     resolved = selected == Profile::Auto ? Profile::Generic : selected;
     probeDue = active && selected == Profile::Auto;
     id = slave;
     gap = 40000 / baud + 4;
     port.begin(baud, SWSERIAL_8N1, 4, poll ? 5 : -1, false, 128, 512);
   }
-  void tick(InverterData &data) {
+  void tick(InverterData &data, bool swapPower = false) {
     auto now = millis();
     for (int i = 0; i < 192 && port.available(); i++) {
       uint8_t b = port.read();
@@ -78,7 +84,7 @@ public:
           finish("unconfirmed");
         waiting = false;
       } else if (waiting) {
-        auto r = overflow ? Rtu::Format : Rtu::decode(frame, used, id, data);
+        auto r = overflow ? Rtu::Format : Rtu::decode(frame, used, id, data, swapPower);
         if (r == Rtu::Ok) {
           for (unsigned i = 0; i < Rtu::settingCount; ++i) {
             const auto &s = Rtu::settings[i];

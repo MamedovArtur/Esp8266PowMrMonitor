@@ -16,7 +16,9 @@ struct MonitorConfig {
   uint16_t mqttPort;
   uint8_t slave, poll;
   uint8_t displayMode, simulationMode;
-  char legacyName[32];
+  char legacyName[30];
+  uint8_t allowedProfile; // Zero in previous versions. Never carry consent to another profile.
+  uint8_t swapPower; // Previously zeroed by every v5 save.
   uint8_t profile; // Reuse the zero terminator of the retired login field.
   uint8_t legacyAuth;
   uint16_t checksum;
@@ -40,10 +42,14 @@ public:
       strcpy(next.discoveryPrefix,"homeassistant");
       strcpy(next.model,"WiFi-VM");
       next.profile = Profile::Auto;
+      next.swapPower = 0;
+      next.allowedProfile = 0;
       next.magic=0x504d0005;
     }
     memset(next.legacyName, 0, sizeof(next.legacyName));
-    if (next.profile >= Profile::count) return false;
+    if (!Profile::selectable(next.profile) || next.swapPower > 1) return false;
+    if (!Profile::usesEspHome(next.profile) || next.allowedProfile != next.profile)
+      next.allowedProfile = 0;
     next.legacyAuth = 0;
     next.checksum = sum(next);
     next.extendedChecksum=Rtu::crc(reinterpret_cast<const uint8_t*>(&next),offsetof(MonitorConfig,extendedChecksum));
@@ -55,8 +61,18 @@ public:
   bool begin() {
     EEPROM.begin(1024);
     EEPROM.get(0, c);
-    if(c.magic==0x504d0005)
-      return c.profile < Profile::count && sum(c)==c.checksum && c.extendedChecksum==Rtu::crc(reinterpret_cast<const uint8_t*>(&c),offsetof(MonitorConfig,extendedChecksum));
+    if (c.magic == 0x504d0005) {
+      if (c.swapPower > 1 || sum(c) != c.checksum ||
+          c.extendedChecksum != Rtu::crc(reinterpret_cast<const uint8_t *>(&c),
+                                         offsetof(MonitorConfig, extendedChecksum)))
+        return false;
+      if (c.profile == Profile::Retired55K) {
+        c.profile = Profile::Generic;
+        c.poll = 0;
+        return save(c);
+      }
+      return Profile::selectable(c.profile);
+    }
     if ((c.magic == 0x504d0003 || c.magic == 0x504d0004) &&
         sum(c) == c.checksum && c.displayMode <= ButtonOnly &&
         c.simulationMode <= Simulation::Blackout) {

@@ -4,14 +4,24 @@
 #include <iostream>
 uint32_t mockClock = 0;
 int main() {
-  for (unsigned key : {5u, 6u}) {
-    const auto &setting = Rtu::settings[key];
-    for (unsigned a = 0; a <= 120; ++a)
-      assert(setting.allows(a) == (a >= 10 && a <= 90 && a % 10 == 0));
-    uint8_t command[8];
-    Rtu::writeSetting(5, setting, 90, command);
-    assert(command[1] == 6 && command[2] * 256 + command[3] == (key == 5 ? 5022 : 5024));
-    assert(command[4] == 0 && command[5] == 90 && Rtu::crc(command, 8) == 0);
+  for (auto profile : {Profile::Hvm42E, Profile::Hvm62E}) {
+    for (unsigned key : {5u, 6u}) {
+      UartMonitor device;
+      device.begin(2400, 5, true, profile);
+      const auto setting = device.limits(key);
+      const unsigned maximum = key == 5 ? 120 : 100;
+      for (unsigned a = 0; a <= 255; ++a)
+        assert(setting.allows(a) == ((key == 6 && a == 2) ||
+               (a >= 10 && a <= maximum && a % 10 == 0)));
+      device.values[key] = 90;
+      device.fresh = true;
+      assert(!device.submit(key, 90, maximum + 10));
+      assert(device.submit(key, 90, maximum));
+      uint8_t command[8];
+      Rtu::writeSetting(5, setting, maximum, command);
+      assert(command[1] == 6 && command[2] * 256 + command[3] == (key == 5 ? 5022 : 5024));
+      assert(command[4] == 0 && command[5] == maximum && Rtu::crc(command, 8) == 0);
+    }
   }
   UartMonitor u;
   InverterData d;
@@ -45,6 +55,9 @@ int main() {
   feed(good);
   assert(u.fresh && u.stats.ok == 1);
   assert(d.v[LoadW] == 260 && d.v[LoadVA] == 368 && d.v[LoadPct] == 9);
+  InverterData swapped;
+  assert(Rtu::decode(good.data(), good.size(), 5, swapped, true) == Rtu::Ok);
+  assert(swapped.v[LoadW] == 368 && swapped.v[LoadVA] == 260 && swapped.v[LoadPct] == 9);
   mockClock += 11000;
   u.tick(d);
   assert(!u.fresh && std::isnan(d.v[LoadW]));
@@ -95,6 +108,11 @@ int main() {
     return bytes;
   };
   for (unsigned i = Profile::Hvm42E; i < Profile::count; ++i) {
+    if (i == 10) {
+      auto retired = response("POW-HVM5.5K-48V");
+      assert(Profile::match(retired.data(), retired.size(), 5) == Profile::Generic);
+      continue;
+    }
     auto reply = response(Profile::names[i]);
     assert(Profile::match(reply.data(), reply.size(), 5) == i);
     assert(Profile::match(reply.data(), reply.size(), 6) == Profile::Generic);
@@ -133,9 +151,71 @@ int main() {
   for (uint8_t i = Profile::Generic; i < Profile::count; ++i) {
     UartMonitor manual;
     manual.begin(2400, 5, true, i);
-    assert(manual.writable() == (i == Profile::Hvm42E));
+    if (i == 10) {
+      assert(!Profile::selectable(i) && !Profile::supportsWrites(i));
+      assert(!manual.writable() && !strcmp(manual.model(), "WiFi-VM"));
+      transmitted.clear();
+      mockClock += 4000;
+      manual.tick(d);
+      assert(transmitted.empty());
+      continue;
+    }
+    assert(Profile::selectable(i));
+    const bool small = i == Profile::Hvm24H, large = i == Profile::Hvm102M;
+    assert(manual.writable() == (i == 2 || i == 13 || small || large));
+    if (i < 2) assert(!Profile::supportsWrites(i, i));
+    assert(Profile::usesEspHome(i) == (i > 2 && i != 5 && i != 7 && i != 13));
+    if (i == 13) {
+      assert(!strcmp(manual.model(), "POW-HVM6.2K-48V-E"));
+      for (unsigned k = 0; k < Rtu::settingCount; ++k)
+        for (unsigned v = 0; v < 256; ++v)
+          assert(manual.limits(k).allows(v) == Profile::setting(Profile::Hvm42E,k).allows(v));
+    }
+    if (Profile::usesEspHome(i)) {
+      manual.fresh = true;
+      assert(!manual.submit(0, 0, 1));
+      assert(!Profile::supportsWrites(i, i+1));
+      UartMonitor passive;
+      passive.begin(2400, 5, false, i, i);
+      assert(!passive.writable());
+      const unsigned total = i == 9 ? 140 : i == 12 ? 160 : (i == 8 || i == 11) ? 120 : 80;
+      const unsigned grid = i == 9 ? 100 : i == 12 ? 140 : 60;
+      const unsigned maximum[] = {1, 1, 1, i == 11 ? 2u : 3u, 2, total, grid};
+      for (unsigned key = 0; key < Rtu::settingCount; ++key) {
+        UartMonitor device;
+        device.begin(2400, 5, true, i, i);
+        const auto s = device.limits(key);
+        for (unsigned n = 0; n <= 200; ++n) {
+          const bool expected = key < 5 ? n <= maximum[key] && !(key == 3 && !n && (i == 8 || i == 9 || i == 12))
+              : (key == 6 && n == 2) || (n && n <= maximum[key] && n % 10 == 0);
+          assert(s.allows(n) == expected);
+        }
+        device.values[key] = key < 5 ? 0 : 10;
+        assert(!device.submit(key, device.values[key], maximum[key]));
+        device.fresh = true;
+        assert(!device.submit(key, device.values[key], maximum[key] + 1));
+        assert(device.submit(key, device.values[key], maximum[key]));
+      }
+    }
+    if (small || large) {
+      assert(!strcmp(manual.model(), small ? "POW-HVM2.4H-24V" : "POW-HVM10.2M"));
+      assert(manual.limits(3).allows(0));
+      assert(manual.limits(3).allows(3) == small);
+      assert(manual.limits(4).allows(3) == large);
+      for (unsigned a = 0; a <= 200; ++a) {
+        bool tens = a && a % 10 == 0;
+        assert(manual.limits(5).allows(a) == (tens && a <= (small ? 80 : 160)));
+        assert(manual.limits(6).allows(a) == (a == 2 || (tens && a <= (small ? 60 : 140))));
+      }
+      manual.fresh = true;
+      manual.values[6] = 30;
+      assert(!manual.submit(6, 30, small ? 70 : 150));
+      assert(!manual.submit(6, 30, 3));
+      assert(manual.submit(6, 30, 2));
+    }
     assert(!strcmp(manual.model(), Profile::names[i]));
   }
+  assert(!Profile::supportsWrites(255));
   UartMonitor listener;
   listener.begin(2400, 5, false);
   transmitted.clear();
