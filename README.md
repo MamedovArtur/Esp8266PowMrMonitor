@@ -9,6 +9,8 @@ dashboard, charts, and history work without a cloud service.
 [First boot](FIRST_START.md) · [Build and flash](BUILD.md) ·
 [Wiring](HARDWARE.md) · [Changelog](CHANGELOG.md)
 
+![PowMR dashboard with live readings, power flow, daily energy totals, and battery history](docs/images/dashboard.png)
+
 ## Get started
 
 1. Use an ESP8266 board with 4 MiB of flash and a USB data cable. The target
