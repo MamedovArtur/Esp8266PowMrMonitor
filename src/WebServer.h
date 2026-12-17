@@ -285,7 +285,8 @@ void startWeb() {
     if (!authorized(false, true))
       return;
     auto &d = responseJson();
-    auto &c = cfg.c;
+    // Borrow persistent config strings so the profile lists fit the shared JSON buffer.
+    const auto &c = cfg.c;
     d["pairing"] = network.pairing();
     d["passwordSet"] = hasSettingsPassword(c.admin);
     if (network.pairing()) {
@@ -293,22 +294,25 @@ void startWeb() {
       jsonReply(d);
       return;
     }
-    d["ssid"] = c.ssid;
-    d["hostname"] = c.hostname;
-    d["ip"] = c.ip;
-    d["gateway"] = c.gateway;
-    d["mask"] = c.mask;
-    d["dns"] = c.dns;
-    d["broker"] = c.broker;
+    d["ssid"] = static_cast<const char *>(c.ssid);
+    d["hostname"] = static_cast<const char *>(c.hostname);
+    d["ip"] = static_cast<const char *>(c.ip);
+    d["gateway"] = static_cast<const char *>(c.gateway);
+    d["mask"] = static_cast<const char *>(c.mask);
+    d["dns"] = static_cast<const char *>(c.dns);
+    d["broker"] = static_cast<const char *>(c.broker);
     d["mqttPort"] = c.mqttPort;
-    d["user"] = c.user;
-    d["prefix"] = c.prefix;d["discoveryPrefix"]=c.discoveryPrefix;d["model"]=c.model;
+    d["user"] = static_cast<const char *>(c.user);
+    d["prefix"] = static_cast<const char *>(c.prefix);
+    d["discoveryPrefix"] = static_cast<const char *>(c.discoveryPrefix);
+    d["model"] = static_cast<const char *>(c.model);
     d["baud"] = c.baud;
     d["slave"] = c.slave;
     d["poll"] = c.poll;
     d["profile"] = c.profile;
     d["swapPower"] = c.swapPower;
     d["allowUnverified"] = Profile::usesEspHome(c.profile) && c.profile == c.allowedProfile;
+    d["experimentalFrom"] = Profile::Lvm36M;
     auto profiles = d.createNestedArray("profiles");
     auto writable = d.createNestedArray("writeProfiles");
     auto espHome = d.createNestedArray("espHomeProfiles");

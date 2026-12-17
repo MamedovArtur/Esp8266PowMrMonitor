@@ -143,6 +143,10 @@ words("allowUnverified lockedProfile",
   "Разрешить запись на непроверенной модели|Запись выключена. Разрешение можно дать в настройках профиля инвертора.",
   "Дозволити запис на неперевіреній моделі|Запис вимкнено. Дозвіл можна надати в налаштуваннях профілю інвертора.",
   "Allow writes on an unverified model|Writes are disabled. You can allow them in the inverter profile settings.");
+words("experimentalProfile",
+  "Совместимость предполагается. Перед опросом проверьте порт RS232 и протокол WiFi-VM. Перед записью сверьте карту регистров.",
+  "Сумісність імовірна. Перед опитуванням перевірте порт RS232 і протокол WiFi-VM. Перед записом звірте карту регістрів.",
+  "Compatibility is unconfirmed. Verify RS232 and WiFi-VM before polling. Check the register map before writing.");
 words("espHomeLimits",
   "Запись не проверена. Сверьте режимы и токи с меню вашей ревизии инвертора.",
   "Запис не перевірено. Звірте режими та струми з меню вашої ревізії інвертора.",
@@ -638,6 +642,7 @@ async function loadConfig(cfg) {
       if (key === "profile") {
         const field = addField(form, key, cfg);
         el("small", t("profileHelp"), form);
+        const experimental = el("small", t("experimentalProfile"), form);
         const note = el("small", t("readOnly"), form);
         const consent = el("label", null, form);
         consent.className = "advanced-toggle";
@@ -647,6 +652,7 @@ async function loadConfig(cfg) {
         el("span", t("allowUnverified"), consent);
         field.onchange = () => {
           const id = Number(field.value);
+          experimental.hidden = !(id >= cfg.experimentalFrom);
           const fallback = cfg.espHomeProfiles?.includes(id);
           consent.hidden = allow.disabled = !fallback || cfg.allowUnverified == null;
           allow.checked = false;

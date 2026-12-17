@@ -16,6 +16,13 @@
 
 ### Security
 
+## [0.6.2] - 2026-12-17
+
+### Added
+
+- Choose from 15 additional experimental RS232 profiles across LVM, HVM-N,
+  VM, VM PLUS, SM and MPS. Writes require explicit consent for each model.
+
 ## [0.6.1] - 2026-12-17
 
 ### Changed

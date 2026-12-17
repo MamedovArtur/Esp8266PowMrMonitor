@@ -43,8 +43,8 @@ Viewing is open on the local network. Each save requires the settings password.
 | POW-HVM6.2M-48V | Compatible | Opt-in | 10–120 | 2, 10–60 |
 | POW-HVM8.2M | Compatible | Opt-in | 10–160 | 2, 10–140 |
 | POW-HVM10.2M | Compatible | Enabled | 10–160 | 2, 10–140 |
-| POW-LVM3.6M-24V | Presumed compatible | — | — | — |
-| POW-LVM6.2M-48V | Presumed compatible | — | — | — |
+| POW-LVM3.6M-24V | Presumed compatible | Opt-in | 10–80 | 10–60 |
+| POW-LVM6.2M-48V | Presumed compatible | Opt-in | 10–80 | 10–60 |
 
 “Compatible” refers to WiFi-VM telemetry. Only the HVM4.2K-24V-E was
 tested with this monitor. The owner reports the same behavior on the
@@ -62,6 +62,28 @@ The table lists software choices for programs 02 and 11 in 10 A steps.
 2 A is a separate choice. Check battery and BMS limits before writing.
 See [range sources](API.md#inverter-profile).
 
+### Other models listed by Wi-Fi module vendors
+
+These 13 profiles and both LVM profiles are experimental. Verify RS232
+and WiFi-VM on your revision before polling. They share the ESPHome fallback
+ranges of 10–80 A total and 10–60 A from the grid in 10 A steps. Writes
+are off by default. Check the register map and actual limits before opting in.
+This board does not support RS485.
+
+| Models | Telemetry | Evidence |
+|---|---|---|
+| POW-HVM2H-12V-N, POW-HVM3.2H-24V-N | Presumed compatible | Listed for [WiFi-VM][vm-n]. An [owner][vm-review] reports connection failures on both models. |
+| POW-HVM4.2M-24V-N, POW-HVM6.2M-48V-N | Presumed compatible | Listed for [WiFi-VM][vm-n]. Check the [pinout][vm-pins] on the 6.2M-N. |
+| VM-3KW, VM-5KW | Presumed compatible | Only versions that support a Wi-Fi module. Listed for both [RS232][vm-232] and [RS485][vm-485] adapters. |
+| VM PLUS-3.5KW-WIFI, VM PLUS-5.5KW-WIFI | Presumed compatible | Listed for both [RS232][vm-232] and [RS485][vm-485] adapters. |
+| SM-3.2KW-24V, SM-3.2KW-48V, SM-5.2KW-48V | Presumed compatible | Listed for both [RS232][vm-232] and [RS485][vm-485] adapters. |
+| MPS-VI1-3500W-24V, MPS-VI1-5500W-48V | Presumed compatible | Listed for both [RS232][vm-232] and [RS485][vm-485] adapters. |
+
+[vm-n]: https://manuals.plus/ae/1005009331761462
+[vm-review]: https://powmr.com/de/products/powmr-wifi-module-eco-max
+[vm-pins]: https://github.com/leodesigner/powmr_comm/issues/17
+[vm-232]: https://www.manomano.de/p/drahtloses-wlan-modul-rs232-kommunikationsschnittstelle-integrierter-solarwechselrichter-fernuberwachungsmodul-per-mobil-app-230383369
+[vm-485]: https://manuals.plus/asin/B0BCQ6M4W3
 [LVM3.6M project]: https://github.com/stdevPavelmc/esp32-powmr-dongle/blob/main/src/modbus.cpp
 [powmr_comm]: https://github.com/leodesigner/powmr_comm#compatibility
 [ESPHome PowMR]: https://github.com/odya-kun/esphome-powmr-hybrid-inverter#compatibility
@@ -75,7 +97,7 @@ See [range sources](API.md#inverter-profile).
 - MQTT Device Discovery for Home Assistant with a separate simulator profile.
 - Application updates over USB and ArduinoOTA.
 
-**Upgrading to 0.6.1 from an earlier version?** Update both the application and
+**Upgrading to 0.6.2 from an earlier version?** Update both the application and
 the dashboard. Export the history first. The installer’s `--install` option
 backs up the flash, then replaces LittleFS and erases history and counters.
 An application-only update leaves the old dashboard in place.

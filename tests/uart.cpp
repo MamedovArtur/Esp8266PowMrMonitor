@@ -4,6 +4,12 @@
 #include <iostream>
 uint32_t mockClock = 0;
 int main() {
+  static_assert(Profile::count == 29);
+  for (unsigned i = 14; i <= 28; ++i) {
+    assert(Profile::usesEspHome(i) && !Profile::supportsWrites(i));
+    assert(Profile::supportsWrites(i, i));
+  }
+  assert(!Profile::supportsWrites(29, 29));
   for (auto profile : {Profile::Hvm42E, Profile::Hvm62E}) {
     for (unsigned key : {5u, 6u}) {
       UartMonitor device;
@@ -180,14 +186,14 @@ int main() {
       assert(!passive.writable());
       const unsigned total = i == 9 ? 140 : i == 12 ? 160 : (i == 8 || i == 11) ? 120 : 80;
       const unsigned grid = i == 9 ? 100 : i == 12 ? 140 : 60;
-      const unsigned maximum[] = {1, 1, 1, i == 11 ? 2u : 3u, 2, total, grid};
+      const unsigned maximum[] = {1, 1, 1, (i == 11 || i == 19) ? 2u : 3u, 2, total, grid};
       for (unsigned key = 0; key < Rtu::settingCount; ++key) {
         UartMonitor device;
         device.begin(2400, 5, true, i, i);
         const auto s = device.limits(key);
         for (unsigned n = 0; n <= 200; ++n) {
           const bool expected = key < 5 ? n <= maximum[key] && !(key == 3 && !n && (i == 8 || i == 9 || i == 12))
-              : (key == 6 && n == 2) || (n && n <= maximum[key] && n % 10 == 0);
+              : (key == 6 && n == 2 && i < 14) || (n && n <= maximum[key] && n % 10 == 0);
           assert(s.allows(n) == expected);
         }
         device.values[key] = key < 5 ? 0 : 10;

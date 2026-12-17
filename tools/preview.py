@@ -16,7 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 # Keep empty slots so saved profile IDs stay aligned with the firmware.
 PROFILES = re.findall(r'"([^"]*)"', (ROOT / "src/InverterProfile.h").read_text().split("names[] = {")[1].split("};")[0])
-FALLBACK = [3, 4, 6, 8, 9, 11, 12]
+FALLBACK = [3, 4, 6, 8, 9, 11, 12, *range(14, len(PROFILES))]
 FIELDS = "load_w battery_v battery_a_calc soc charge_w_calc grid_present_calc inverter_c grid_v pv_w".split()
 
 
@@ -80,7 +80,7 @@ class Preview(BaseHTTPRequestHandler):
                 config["secondsLeft"] = max(0, 300 - now)
             else:
                 config.update(profiles=PROFILES, writeProfiles=[2, 5, 7, 13], allowUnverified=app.allow_unverified,
-                              espHomeProfiles=FALLBACK, profile=app.profile, swapPower=app.swap_power, hostname="localhost", poll=0, simulationMode=app.scene)
+                              experimentalFrom=14, espHomeProfiles=FALLBACK, profile=app.profile, swapPower=app.swap_power, hostname="localhost", poll=0, simulationMode=app.scene)
             self.reply(json.dumps(config).encode(), "application/json")
         elif self.path == "/api/networks":
             self.reply(b'{"ssids":[],"pending":false}', "application/json")

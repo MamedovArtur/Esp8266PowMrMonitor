@@ -92,10 +92,10 @@ Wait for `Flash verified. Board restarted.` and continue to
 the board stays in the bootloader, press Reset after the script exits. If
 writing stopped midway, repeat the flash operation first.
 
-## Upgrade to 0.6.1
+## Upgrade to 0.6.2
 
-Update **both the application and the dashboard** when upgrading from 0.6.0
-or earlier. Older dashboards lack the write permission checkbox. Export CSV and keep
+Update **both the application and the dashboard** when upgrading from 0.6.1
+or earlier. Older dashboards lack the experimental profile warning. Export CSV and keep
 a full flash backup. If you need the archive on the device, replace only
 the five dashboard files from `.pio/build/monitor/web/` in a copy of the
 existing LittleFS image. Preserve history segments and counter files and

@@ -95,6 +95,9 @@ default. For a profile in `espHomeProfiles`, POST `profile` and
 `allowUnverified=1` together. Use 0 to revoke. Changing profiles clears
 the previous permission. `swapPower=1` exchanges 4512 and 4513 for new samples.
 
+In 0.6.2, `experimentalFrom` marks the first experimental ID. IDs 14–28
+use the shared WiFi-VM decoder and require per-model write consent.
+
 Check `writable` in `GET /api/inverter`. Writes require polling, fresh data,
 a manual profile, and the settings password. Read-only profiles return 403.
 A fifth element in a `settings` row adds a single value below the range.

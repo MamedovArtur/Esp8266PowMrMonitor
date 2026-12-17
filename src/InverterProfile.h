@@ -7,22 +7,32 @@ namespace Profile {
 constexpr uint8_t Auto = 0, Generic = 1, Hvm42E = 2, Hvm15H = 3, Hvm20H = 4,
                   Hvm24H = 5, Hvm32H = 6, Hvm102M = 7, Hvm36M = 8,
                   Hvm42M = 9, Retired55K = 10, Hvm62M = 11, Hvm82M = 12,
-                  Hvm62E = 13;
+                  Hvm62E = 13, Lvm36M = 14, Hvm62MN = 19, Mps5500 = 28;
 constexpr const char *names[] = {
     "Auto", "WiFi-VM", "POW-HVM4.2K-24V-E", "POW-HVM1.5H-12V",
     "POW-HVM2.0H-12V", "POW-HVM2.4H-24V", "POW-HVM3.2H-24V",
     "POW-HVM10.2M", "POW-HVM3.6M-24V", "POW-HVM4.2M-24V",
-    "", "POW-HVM6.2M-48V", "POW-HVM8.2M", "POW-HVM6.2K-48V-E"};
+    "", "POW-HVM6.2M-48V", "POW-HVM8.2M", "POW-HVM6.2K-48V-E",
+    "POW-LVM3.6M-24V", "POW-LVM6.2M-48V", "POW-HVM2H-12V-N",
+    "POW-HVM3.2H-24V-N", "POW-HVM4.2M-24V-N", "POW-HVM6.2M-48V-N",
+    "VM-3KW", "VM-5KW", "VM PLUS-3.5KW-WIFI", "VM PLUS-5.5KW-WIFI",
+    "SM-3.2KW-24V", "SM-3.2KW-48V", "SM-5.2KW-48V",
+    "MPS-VI1-3500W-24V", "MPS-VI1-5500W-48V"};
 constexpr size_t count = sizeof(names) / sizeof(names[0]);
 
-static_assert(count == Hvm62E + 1, "Assign a write policy when adding a profile");
+static_assert(count == Mps5500 + 1, "Assign a write policy when adding a profile");
 
 // Keep the old EEPROM and API indices of the models after HVM5.5K.
 inline bool selectable(unsigned profile) {
   return profile < count && names[profile][0] != 0;
 }
 
+inline bool experimental(uint8_t profile) {
+  return profile >= Lvm36M && profile <= Mps5500;
+}
+
 inline bool usesEspHome(uint8_t profile) {
+  if (experimental(profile)) return true;
   switch (profile) {
     case Hvm15H: case Hvm20H: case Hvm32H: case Hvm36M:
     case Hvm42M: case Hvm62M: case Hvm82M:
@@ -42,6 +52,7 @@ struct CurrentLimits {
   bool grid2A;
 };
 inline CurrentLimits currents(uint8_t profile) {
+  if (experimental(profile)) return {80, 60, false};
   switch (profile) {
     case Hvm42E: case Hvm62E:
       return {120, 100, true};
@@ -67,9 +78,9 @@ inline Rtu::Setting setting(uint8_t profile, unsigned key) {
   }
   // A menu option alone does not establish its Modbus encoding.
   if (s.writeAddress == 5017) {
-    if (profile == Hvm15H || profile == Hvm20H || profile == Hvm24H || profile == Hvm32H)
+    if (experimental(profile) || profile == Hvm15H || profile == Hvm20H || profile == Hvm24H || profile == Hvm32H)
       s.minimum = 0;
-    if (profile == Hvm102M || profile == Hvm62M) {
+    if (profile == Hvm102M || profile == Hvm62M || profile == Hvm62MN) {
       s.minimum = 0;
       s.maximum = 2;
     }

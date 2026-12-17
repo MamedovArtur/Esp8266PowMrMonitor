@@ -149,5 +149,11 @@ int main() {
   assert(cfg.save(cfg.c) && cfg.begin() && !cfg.c.allowedProfile);
   cfg.c.profile = 11;
   assert(cfg.save(cfg.c) && cfg.begin() && !cfg.c.allowedProfile);
+  cfg.c.profile = cfg.c.allowedProfile = 28;
+  assert(cfg.save(cfg.c) && cfg.begin() && cfg.c.profile == 28 && cfg.c.allowedProfile == 28);
+  cfg.c.profile = 14;
+  assert(cfg.save(cfg.c) && cfg.begin() && cfg.c.profile == 14 && !cfg.c.allowedProfile);
+  cfg.c.profile = 29;
+  assert(!cfg.save(cfg.c));
   puts("PASS pairing, timeout, interface isolation, password checks and v0.4 migration");
 }
