@@ -1,27 +1,30 @@
-# Совместимость и источники
+# Compatibility and sources
 
-| Вопрос | Результат |
+**EN** · [RU](docs/ru/research.md) · [UA](docs/uk/research.md) · [Home](README.md)
+
+| Topic | Findings |
 |---|---|
-| Порт 4.2K-E | Модельное руководство обозначает №14 WiFi/RS232 и №13 battery/RS485. Штатный мониторинг использует отдельный модуль и кабель. [Руководство](https://manuals.plus/m/dcf4c3a44c280052e5c80d007a19e9aaa46e47bebecb6c4b2d9b09ea3cc67acb) |
-| Штатный Wi-Fi | Руководство ссылается на Wi-Fi Plug Quick Installation Guideline. Точная маркировка установленного модуля и его прошивка неизвестны. Маркетинговое название Wi-Fi не определяет протокол. [Описание штатной связи](https://manuals.plus/m/3dd9dd87ac1ec2f772384417d25aae9eff7fd7eb0721a30b7579c6220ebb7c1c) |
-| Modbus | leodesigner приводит захваты FC03, slave 5 и 2400 8N1 для родственных моделей. В его списке испытанных моделей нет точного суффикса 4.2K-24V-E. Из проекта взят тестовый вектор. [powmr_comm](https://github.com/leodesigner/powmr_comm) |
-| Регистры | odya документирует WiFi-VM, разный состав полей и перестановку байтов. В списках фигурирует 4.2M, что не подтверждает 4.2K-E. Адреса и разночтения собраны в [профиле](PROTOCOL.md). [Конфигурация odya](https://github.com/odya-kun/esphome-powmr-hybrid-inverter) |
-| Альтернативный протокол | syssi реализует опрос PIP Solar по RS232 с текстовыми командами семейства QPIGS. Это отдельная гипотеза при текстовом захвате. Автоматический перебор протоколов отключён. [esphome-pipsolar](https://github.com/syssi/esphome-pipsolar) |
-| RJ45 | В PDF Academy и описании leodesigner выводы 1/2 имеют противоположные направления. Указания по MAX3232 в PDF следует сверять с datasheet. Питание и бюджет тока для экземпляра 4.2K-E не подтверждены. [Module Connection Description](https://community.powmr.com/wp-content/uploads/2025/07/Module-Connection-Description-1.pdf) · [Применимость Academy](https://community.powmr.com/home-assistant-integration/) |
-| OLED | Рабочий пример HW-364B использует GPIO14 SDA и GPIO12 SCL. В продаже встречается обратное описание и другая версия USB. Первичная схема именно MicroUSB V2.1.0 не найдена. Проверка ACK и изображения обязательна. [Пример HW-364B](https://trashpanda.cc/blog/2025-01-08-oled-displays/) · [Описание другой платы](https://dynamic.me/electronics/electronics-development-boards/other-development-boards/esp8266-esp-12f-0-96-inch-oled-development-board) |
-| Flash | Разметка рассчитана на 4 МиБ. Перед записью [скрипт прошивки](scripts/flash.py) проверяет объём памяти командой `flash_id`. |
+| 4.2K-E port | The [model manual](https://manuals.plus/m/dcf4c3a44c280052e5c80d007a19e9aaa46e47bebecb6c4b2d9b09ea3cc67acb) identifies 14 as WiFi/RS232 and 13 as battery/RS485. Stock monitoring uses a separate module and cable. |
+| Stock Wi-Fi | The [communication guide](https://manuals.plus/m/3dd9dd87ac1ec2f772384417d25aae9eff7fd7eb0721a30b7579c6220ebb7c1c) references the Wi-Fi Plug Quick Installation Guideline. The module markings and firmware are unknown. The Wi-Fi label alone cannot identify the protocol. |
+| Modbus | [leodesigner’s powmr_comm](https://github.com/leodesigner/powmr_comm) provides FC03 captures at 2400 8N1, slave 5, for related models. Its test list omits the exact 4.2K-24V-E suffix. Our tests use a frame from this project. |
+| Registers | [odya](https://github.com/odya-kun/esphome-powmr-hybrid-inverter) documents WiFi-VM field variations and byte swapping. The listed 4.2M does not establish 4.2K-E compatibility. See [registers and discrepancies](PROTOCOL.md). |
+| Alternative protocol | [syssi’s esphome-pipsolar](https://github.com/syssi/esphome-pipsolar) polls PIP Solar over RS232 with QPIGS-family text commands. Consider this if you capture text. Automatic protocol probing is off. |
+| RS232 | Use a cable compatible with your inverter revision. Check the [MAX3232 datasheet](https://www.ti.com/lit/ds/symlink/max3232.pdf) for converter signal names. |
+| OLED | A [working HW-364B example](https://trashpanda.cc/blog/2025-01-08-oled-displays/) uses GPIO14 SDA and GPIO12 SCL. [Other boards](https://dynamic.me/electronics/electronics-development-boards/other-development-boards/esp8266-esp-12f-0-96-inch-oled-development-board) list reversed pins or a different USB connector. We lack an original MicroUSB V2.1.0 schematic. Verify the I²C acknowledgment and displayed image. |
+| Flash | The layout requires 4 MiB. The [installer](scripts/flash.py) checks capacity with `flash_id` before writing. |
 
-## Лицензии и происхождение
+## Licenses and attribution
 
-Парсер, менеджеры и интерфейс написаны для этого проекта. Реализации
-ESPHome не включены в прошивку. Эталонный пакет из MIT-проекта leodesigner
-используется в тестах. Проект odya публикует карту под MIT. Лицензии
-источников и поставляемых зависимостей см. в [licenses](licenses/).
-PlatformIO загружает версии согласно [platformio.ini](platformio.ini).
-Сборка использует ESP8266 Arduino core 3.1.2, ArduinoJson 6.21.5,
-SSD1306 2.5.13, GFX 2.0.0, BusIO 1.17.4, AsyncMqttClient 0.9.0 и
-ESPAsyncTCP 2.0.0.
+This project provides its own parser, managers, and UI. The firmware includes no
+ESPHome implementations. Tests use a reference packet from leodesigner’s
+MIT-licensed project. The odya map also uses MIT. See
+[source and dependency licenses](licenses/).
 
-В LittleFS включены десять глифов из Bootstrap Icons 1.11.3 в формате WOFF2.
-Шрифт выдаётся устройством по HTTP. [Bootstrap Icons](https://github.com/twbs/icons/tree/v1.11.3) ·
-[лицензия MIT](licenses/Bootstrap-Icons.txt)
+PlatformIO uses [platformio.ini](platformio.ini) to select dependencies. The
+build uses ESP8266 Arduino core 3.1.2, ArduinoJson 6.21.5, SSD1306 2.5.13, GFX
+2.0.0, BusIO 1.17.4, AsyncMqttClient 0.9.0, and ESPAsyncTCP 2.0.0.
+
+LittleFS includes ten glyphs from
+[Bootstrap Icons 1.11.3](https://github.com/twbs/icons/tree/v1.11.3) in WOFF2
+format. The board serves the font over HTTP. See the
+[MIT license](licenses/Bootstrap-Icons.txt).

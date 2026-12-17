@@ -1,8 +1,10 @@
-# Проверки
+# Testing
 
-## Без ESP8266
+**EN** · [RU](docs/ru/testing.md) · [UA](docs/uk/testing.md) · [Home](README.md)
 
-Запустите из корня проекта.
+## Without an ESP8266
+
+Run from the repository root.
 
 ```sh
 g++ -std=c++17 -Wall -Wextra tests/test.cpp -o /tmp/powmr-test
@@ -16,61 +18,59 @@ node --check data/history.js
 python3 tools/preview.py
 ```
 
-Первый тест сверяет запрос и ответ из [публикации](PROTOCOL.md), масштаб и
-порядок байтов, усечённые и повреждённые кадры, неверный slave и exception.
-Он проверяет шесть сценариев и интегрирование мощности. Второй тест
-запускает тот же контроллер UART с управляемыми часами и буфером байтов:
-таймаут, повтор, CRC, потеря актуальности, восстановление и отсутствие TX
-в пассивном режиме.
+The first test checks the [captured exchange](PROTOCOL.md), scaling, byte order,
+truncated and corrupt frames, wrong slave IDs, exceptions, six scenarios, and
+minute integration. The UART test uses controlled time and a byte buffer to
+check timeout, retry, CRC, stale data, recovery, and silent TX in passive mode.
+The display test checks page switching.
 
-Откройте [локальный симулятор](http://127.0.0.1:8787). Linux-просмотр
-использует генератор из прошивки. Сеть, MQTT, EEPROM, OTA и OLED проверяйте
-на плате. В Linux-просмотре можно сохранить сценарий до остановки процесса.
-История заполняется при чтении состояния, не чаще раза в минуту.
+Open the [local simulator](http://127.0.0.1:8787). The Linux preview uses the
+firmware generator. The selected scenario lasts until the process exits. Reading
+state adds history at most once a minute. Check networking, MQTT, EEPROM, OTA,
+and OLED on the board.
 
-## Скрипт прошивки без платы
+## Test the installer without a board
 
-После [сборки](BUILD.md) запустите тесты из корня проекта.
+After the [build](BUILD.md), run the tests from the project root.
 
-- Linux и macOS — `.venv/bin/python -m unittest discover -s tests`
+- Linux and macOS — `.venv/bin/python -m unittest discover -s tests`
 - Windows — `.\.venv\Scripts\python.exe -m unittest discover -s tests`
 
-Тесты подменяют вызовы esptool. Они проверяют адреса образов, отказ от
-установки, контрольные суммы и порядок резервного копирования и записи.
-Для проверки собранных файлов укажите порт и добавьте `--dry-run` к команде
-[первой установки](BUILD.md#первая-установка). Скрипт не откроет порт.
+Tests simulate esptool to check offsets, cancellation, checksums, and backup and
+write order. To validate real images, specify a port and add `--dry-run` to the
+[first installation](BUILD.md#first-installation) command. The port stays
+closed.
 
-## Сценарии проверки на стенде
+## Bench tests
 
-| Действие | Ожидаемый результат |
+| Action | Expected result |
 |---|---|
-| Сохранить «Нет» | Возвращается реальный профиль, при отсутствии данных — N/A |
-| Сохранить «День» | PV и сеть отдают мощность, ток АКБ положительный |
-| Сохранить «Сеть» | PV 0 Вт, сеть питает нагрузку и заряжает АКБ |
-| Сохранить «Блэкаут» | Сеть 0 В, PV 0 Вт, ток АКБ отрицательный |
-| Переключить языки, тему, ширину 375 px | Доступны все вкладки, графики и CSV |
-| Выбрать «День» в плитке «Тестовые сценарии» и сохранить | OLED показывает SIM |
-| Сохранить «Только главный экран», подождать 15 с | Видна главная страница |
-| Сохранить «Автопрокрутка» | Каждые 10 с открывается следующая страница |
-| Сохранить «Переключение кнопкой» с подключённой кнопкой D0 | Без нажатия страница сохраняется. Удержание переключает один раз, седьмое нажатие возвращает на главную |
-| В каждом режиме OLED подождать 60 с без нажатий и нажать D0 | Экран гаснет, первое нажатие возвращает прежнюю страницу. В ручном режиме второе нажатие листает, в автоматическом прокрутка возобновляется через 10 с |
-| Отключить домашний AP на 40 с | Появляется защищённая PowMR-Setup, после восстановления возвращается STA |
-| Перезапустить ESP | Настройки и завершённые минуты сохранены. Время работы отсчитывается заново |
-| Остановить брокер и вернуть его | Локальные функции продолжают работу, затем возвращаются публикации и discovery |
-| Подать повреждённый ответ со стендового UART-эмулятора | При неверном CRC растёт crc, при валидном CRC и неверной структуре — invalid |
-| Отключить RX при активном опросе | Растут timeouts, данные пропадают через 10 с, новый корректный ответ восстанавливает показания |
-| Обновить приложение по OTA на ESP | Пароль и сеть сохраняются, интерфейс доступен после перезапуска |
+| Save **None** | Live profile, N/A if no data |
+| Save **Day** | Solar power and positive battery current |
+| Save **Grid** | PV at 0 W, grid supplies load and charges battery |
+| Save **Blackout** | Grid at 0 V, negative battery current |
+| Switch languages and themes at 375 px width | All tabs, charts, and CSV work |
+| Save **Day** in **Test scenarios** | OLED shows SIM |
+| Save **Home screen only** and wait 15 s | Home page remains visible |
+| Save **Auto-scroll** | Page changes every 10 s |
+| Save **Button navigation** with D0 connected | A held press advances once. The seventh press returns home. Otherwise the page stays put. |
+| In each mode, wait 60 s and press D0 | The display sleeps. One press restores the page. A second advances in manual mode. Auto-scroll resumes after 10 s. |
+| Disable home Wi-Fi for 40 s | Protected PowMR-Setup appears, then the board rejoins Wi-Fi on recovery |
+| Restart the ESP | Settings and completed minutes persist, uptime resets |
+| Stop and restart the broker | Local functions continue, publication and discovery resume |
+| Send a corrupt reply from a UART emulator | Bad CRC increments `crc`. Invalid structure with good CRC increments `invalid`. |
+| Disconnect RX during polling | `timeouts` rises, data expires in 10 s, a valid reply restores it |
+| Update the application via OTA | Password and network persist, dashboard returns after restart |
 
-Для UART-эмулятора допустима **только TTL-сторона 3,3 В** либо отдельная
-пара преобразователей. Воспроизведите бинарные байты fixture после запроса
-05 03 11 95 00 2d 91 43. При повреждении последнего байта кадр должен
-отбрасываться. На реальном инверторе не вводите ошибки и не имитируйте аварии.
+Use only the **3.3 V TTL side** or a separate converter pair for UART emulation.
+Replay the fixture bytes after `05 03 11 95 00 2d 91 43`. Corrupt the last byte
+and expect rejection. Never inject errors or simulate faults on a real inverter.
 
-## Проверка кольца на образе LittleFS
+## LittleFS ring buffers
 
-Выполните после сборки LittleFS. Тест использует копию образа в памяти
-компьютера. Он заполняет оба кольца, проверяет восстановление после
-перемонтирования, неполную последнюю запись, счётчики и пропуски измерений.
+After building LittleFS, test an in-memory copy of the image. The tests fill
+both rings and check remount recovery, incomplete final records, counters, and
+gaps.
 
 ```sh
 lfs_root="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}/packages/framework-arduinoespressif8266/libraries/LittleFS/lib/littlefs"
@@ -86,36 +86,34 @@ c++ -std=c++17 -O2 -Itests/lfs -I"$lfs_root" tests/grid_import.cpp /tmp/powmr-lf
 /tmp/powmr-grid artifacts/littlefs.bin
 ```
 
-Тест потока проверяет порядок 10 080 строк CSV при частичной записи в сокет,
-суточные суммы за переход на летнее время и пустые значения отсутствующих
-измерений. Он использует имитацию TCP-клиента. Проверяйте устойчивость Wi-Fi
-и время ответа отдельно на устройстве.
+The stream test checks the order of 10,080 CSV rows with partial socket writes,
+daily totals across daylight saving time, and blank measurements. It uses a
+simulated TCP client. Check Wi-Fi stability and response times on hardware.
 
-Тест миграции заполняет кольцо v1, записывает первую минуту v2, повторно
-монтирует файловую систему и записывает неделю. Он проверяет восстановление
-диагностики и накопительных счётчиков, чтение старых записей и освобождение
-места после их вытеснения.
+The migration test fills a v1 ring, writes the first v2 minute, remounts the
+file system, and writes a week of data. It checks diagnostics, cumulative
+counters, reading old records, and space reclamation after eviction.
 
-## Проверка MQTT Discovery
+## MQTT Discovery
 
-После сборки `monitor` запустите тест с библиотекой ArduinoJson проекта.
+After building `monitor`, run this test with the project’s ArduinoJson library.
 
 ```sh
 g++ -std=c++17 -O2 -I.pio/libdeps/monitor/ArduinoJson/src tests/mqtt_discovery.cpp -o /tmp/powmr-mqtt
 /tmp/powmr-mqtt > /tmp/powmr-discovery.jsonl
 ```
 
-Тест формирует объявления для обычного режима и симулятора, проверяет
-размеры пакетов, имена, идентификаторы и классы датчиков. После установки
-убедитесь, что в Home Assistant сохранились ссылки на нагрузку и счётчики,
-а датчик зарядки появился в домене `binary_sensor`.
+The test generates live and simulated discovery messages and checks packet
+sizes, names, IDs, and sensor classes. After installation, verify Home Assistant
+references to load and counters and check that charging appears under
+`binary_sensor`.
 
-## Проверка стабильности при подключении MQTT
+## MQTT connection stability
 
-1. Запустите `monitor` с настроенным брокером MQTT и доступной сетью Wi-Fi.
-   Дождитесь `mqtt_connected=true` в `GET /api/diagnostics`.
-2. В течение 90 секунд запрашивайте диагностику каждые 5 секунд. Откройте
-   обзор и дважды загрузите график за последний час.
-3. Проверьте, что `uptime_s` растёт, `min_free_stack` остаётся больше нуля,
-   а `history_errors` не растёт. При синхронизированном времени убедитесь,
-   что `history_newest` сдвинулось хотя бы на одну минуту.
+1. Run `monitor` with Wi-Fi and a configured broker. Wait for
+   `mqtt_connected=true` in `GET /api/diagnostics`.
+2. Request diagnostics every 5 s for 90 s. Open the overview and load the last
+   hour’s chart twice.
+3. Verify that `uptime_s` rises, `min_free_stack` stays positive, and
+   `history_errors` stays stable. With synchronized time, `history_newest`
+   should advance by at least one minute.

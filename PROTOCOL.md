@@ -1,79 +1,84 @@
-# Профиль чтения WiFi-VM
+# WiFi-VM read profile
 
-Для POW-HVM4.2K-24V-E подтверждён физический интерфейс RS232.
-Таблица ниже относится к опубликованной реализации WiFi-VM. Применимость
-к версии E остаётся предметом стендового испытания.
+**EN** · [RU](docs/ru/protocol.md) · [UA](docs/uk/protocol.md) · [Home](README.md)
 
-**По умолчанию TX отключён.** Диагностический образ всегда пассивен.
-В режиме приёма доступен raw hex до 96 байт. Пассивный ответ FC03 не
-содержит стартового адреса. Монитор публикует измерения только в ответ
-на собственный запрос в явно включённом профиле.
+The POW-HVM4.2K-24V-E uses RS232. The table describes the published WiFi-VM
+implementation. Verify compatibility with your E revision on the bench.
 
-## Кадр и значения
+**TX is off by default.** The diagnostic image always listens passively. You can
+inspect up to 96 raw bytes in hex. A passive FC03 response omits the starting
+address. For live measurements, the monitor only publishes replies to its own
+requests after you enable polling.
 
-Параметры опубликованного обмена — Modbus RTU, 2400 бит/с, 8N1, slave 5.
-Запрос `05 03 11 95 00 2d 91 43` читает 45 holding-регистров с десятичного
-адреса 4501. В ответе ожидаются ID, 03, 5A, 90 байт данных и CRC16 Modbus
-с младшим байтом первым. В этом профиле **сами измерения тоже передаются
-младшим байтом первым**. Адрес и количество в запросе — старшим первым.
-[Захват штатного модуля](https://github.com/leodesigner/powmr_comm/blob/7b6013a9f52fbb2e9631fe641bb2b241751c08cb/README.md)
+## Frames and values
 
-Для каждой строки источник A — выполняемая конфигурация сенсоров,
-B — независимая реализация для родственных моделей. Остальные слова блока
-прошивка пропускает. В тестах используется [реальный опубликованный кадр](tests/fixtures/wifi-vm.hex),
-который можно найти в [исходном журнале](https://github.com/leodesigner/powmr_comm/blob/7b6013a9f52fbb2e9631fe641bb2b241751c08cb/src/main.cpp).
+The
+[stock module capture](https://github.com/leodesigner/powmr_comm/blob/7b6013a9f52fbb2e9631fe641bb2b241751c08cb/README.md)
+uses Modbus RTU, 2400 bps, 8N1, slave 5. Request `05 03 11 95 00 2d 91 43` reads
+45 holding registers starting at decimal address 4501. Expect the ID, 03, 5A, 90
+data bytes, and Modbus CRC16 (low byte first).
+**Measurements also use low byte first.** The request address and count use high
+byte first.
 
-| Адрес | Поле | Масштаб | Источник |
+[A] is the active sensor configuration. [B] is an independent implementation for
+related models. The firmware skips other words. Tests use a
+[published frame](tests/fixtures/wifi-vm.hex) from the
+[original log](https://github.com/leodesigner/powmr_comm/blob/7b6013a9f52fbb2e9631fe641bb2b241751c08cb/src/main.cpp).
+
+| Address | Field | Scale | Source |
 |---:|---|---|---|
-| 4502 | grid_v | 0,1 В | [A], [B] |
-| 4503 | grid_hz | 0,1 Гц | [A], [B] |
-| 4504 | pv_v | 0,1 В | [A], [B] |
-| 4505 | pv_w | 1 Вт | [A], [B] |
-| 4506 | battery_v | 0,1 В | [A], [B] |
-| 4507 | soc | 1 %, вне 0–100 → N/A | [A] |
-| 4508 | charge_a | 1 А | [A], [B] |
-| 4509 | discharge_a | 1 А | [A], [B] |
-| 4510 | output_v | 0,1 В | [A] |
-| 4511 | output_hz | 0,1 Гц | [A] |
-| 4512 | load_va | 1 ВА | Профиль 4.2K-E |
-| 4513 | load_w | 1 Вт | Профиль 4.2K-E |
+| 4502 | grid_v | 0.1 V | [A], [B] |
+| 4503 | grid_hz | 0.1 Hz | [A], [B] |
+| 4504 | pv_v | 0.1 V | [A], [B] |
+| 4505 | pv_w | 1 W | [A], [B] |
+| 4506 | battery_v | 0.1 V | [A], [B] |
+| 4507 | soc | 1 %, outside 0–100 → N/A | [A] |
+| 4508 | charge_a | 1 A | [A], [B] |
+| 4509 | discharge_a | 1 A | [A], [B] |
+| 4510 | output_v | 0.1 V | [A] |
+| 4511 | output_hz | 0.1 Hz | [A] |
+| 4512 | load_va | 1 VA | Profile 4.2K-E |
+| 4513 | load_w | 1 W | Profile 4.2K-E |
 | 4514 | load_pct | 1 % | [A] |
 
 [A]: https://github.com/odya-kun/esphome-powmr-hybrid-inverter/blob/main/src/modules/inverter.yaml
 [B]: https://github.com/leodesigner/powmr_comm/blob/7b6013a9f52fbb2e9631fe641bb2b241751c08cb/src/main.cpp
 
-Описание 4505 в ранней [таблице](https://github.com/odya-kun/esphome-powmr-hybrid-inverter/blob/main/docs/registers-map.md)
-расходится с действующими конфигурациями. Для 4505 используется профиль A.
+The
+[early register map](https://github.com/odya-kun/esphome-powmr-hybrid-inverter/blob/main/docs/registers-map.md)
+differs from current configurations for 4505. This profile follows [A] for 4505.
 
-В [кадре POW-HVM4.2K-24V-E](tests/fixtures/hvm4.2k-24v-e.hex)
-регистр 4512 содержит 368, а 4513 — 260. Принятое для этой модели
-назначение даёт 368 ВА и 260 Вт. Сверка единиц с LCD ещё предстоит.
+In the [POW-HVM4.2K-24V-E frame](tests/fixtures/hvm4.2k-24v-e.hex), registers
+4512 and 4513 contain 368 and 260. We interpret these as 368 VA and 260 W. The
+units still need verification against the LCD.
 
-Поля `*_calc` вычисляются. Ток АКБ равен заряду минус разряд. Мощности
-заряда и разряда равны напряжению АКБ, умноженному на соответствующий ток.
-Ток PV равен мощности, делённой на положительное напряжение PV. При нуле
-результат отсутствует. Признак зарядки означает положительный ток заряда.
-Признак сети означает одновременно положительные напряжение и частоту.
-Это приближение не устанавливает состояние реле bypass.
+The monitor computes `*_calc` fields. Battery current equals charge current
+minus discharge current. Multiply each current by battery voltage for the
+respective power. PV current equals PV power divided by positive PV voltage. At
+zero voltage the value is unavailable. Positive charge current indicates
+charging. Positive grid voltage and frequency together indicate grid presence.
+This estimate cannot establish the bypass relay state.
 
-Профиль не декодирует маски ошибок, состояние BMS, MPPT, активный источник,
-температуры, версию ПО или входную активную мощность. Для них API
-возвращает null. Название модели задаётся пользователем. Значения из симуляции помечены отдельным режимом.
+Fault masks, BMS state, MPPT, active source, temperatures, firmware version, and
+active input power remain undecoded. The API returns `null` for them. You set
+the model name. Simulation has a separate mode indicator.
 
-## Проверка совместимости
+## Check compatibility
 
-1. Снимите запрос и ответ штатного модуля на проверенных линиях №14.
-   Запишите ревизию, маркировку донгла, скорость, формат и состояние LCD.
-2. Сопоставьте slave, функцию, адрес, объём, порядок байтов и CRC с кадром
-   выше. Если протокол текстовый или отличается карта/диапазон, сохраните
-   пассивный режим и добавьте отдельный профиль по документации производителя.
-3. После совпадения выберите «Читать профиль WiFi-VM». Проверьте напряжения,
-   частоты, нагрузку и токи одновременно с LCD при нескольких состояниях.
-4. Нормальный период 3 с, таймаут 1,1 с, повтор после таймаута с увеличением
-   периода до 12 с. Без валидного ответа более 10 с измерения становятся N/A.
-   Modbus exception учитывается отдельно. Успешный ответ восстанавливает опрос.
+1. Capture the stock module’s request and response on the verified lines of port
+   14. Record the revision, dongle markings, speed, framing, and LCD readings.
+2. Compare slave ID, function, address, length, byte order, and CRC. For a text
+   protocol or a different register map or range, keep passive mode and add a
+   separate profile based on manufacturer documentation.
+3. If everything matches, select **Poll WiFi-VM profile**. Compare voltages,
+   frequencies, load, and currents with simultaneous LCD readings in several
+   operating states.
+4. Polling normally runs every 3 s. After a 1.1 s timeout, retries back off to a
+   period of up to 12 s. After 10 s without a valid reply, readings become N/A.
+   The monitor counts Modbus exceptions separately. A valid reply restores
+   polling.
 
-В активном профиле запрос пользователя запускает проверку текущего значения
-через FC03. При совпадении монитор один раз отправляет FC06, проверяет эхо и
-перечитывает значение через FC03. Адрес и значение команды FC06 передаются
-старшим байтом вперёд. Доступные параметры перечислены в [API](API.md).
+For a user-requested change in the active profile, the monitor checks the
+current value via FC03. If it matches, it sends FC06 once, checks the echo, and
+reads back via FC03. FC06 sends the address and value high byte first. See
+[available settings](API.md).

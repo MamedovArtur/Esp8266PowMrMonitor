@@ -1,67 +1,68 @@
-# Первое включение
+# First boot
 
-Начните с ESP8266, отключённой от инвертора и внешнего питания.
-Подключите плату к компьютеру USB-кабелем с линиями данных. Если на плате
-ещё нет приложения и панели, выполните [первую установку](BUILD.md#первая-установка).
+**EN** · [RU](docs/ru/first-start.md) · [UA](docs/uk/first-start.md) · [Home](README.md)
 
-## Откройте панель
+Disconnect the inverter and external power from the ESP8266. Connect the board
+to your computer with a USB data cable. If the application or dashboard is
+missing, complete the [first installation](BUILD.md#first-installation).
 
-1. Дождитесь загрузки платы. При заводских настройках появляется сеть
-   **PowMR-Setup**. Подключитесь к ней с телефона или компьютера.
-   Заводской пароль — `00000000`, восемь нулей.
-2. Оставайтесь в этой сети, даже если телефон сообщает об отсутствии
-   интернета. Откройте [панель настройки](http://192.168.4.1/) по HTTP.
-3. В разделе «Настройки → Учётная запись» задайте новый пароль и включите
-   «Требовать вход в веб-панель». Начальное имя пользователя — `admin`.
-   Выберите пароль длиной 8–32 байта. Он также используется для точки
-   доступа и ArduinoOTA. По умолчанию вход в веб-панель отключён.
-4. После сохранения плата перезагрузится. Повторно подключитесь к
-   `PowMR-Setup` с новым паролем и войдите в панель. Если телефон помнит
-   старый пароль, удалите сохранённую сеть.
+## Open the dashboard
 
-## Подключите домашнюю сеть
+1. Wait for the board to boot. With factory settings it creates the
+   **PowMR-Setup** network. Join it from your phone or computer with the default
+   password `00000000` (eight zeros).
+2. Stay connected even if your phone reports no internet access. Open the
+   [setup page](http://192.168.4.1/) over HTTP.
+3. In **Settings → Account**, change the password and enable
+   **Require login to the web panel**. Login is off by default. The initial
+   username is `admin`. Choose an 8–32 byte password. The access point and
+   ArduinoOTA share this password.
+4. Save and wait for the restart. Rejoin `PowMR-Setup` with the new password and
+   sign in. If your phone remembers the old password, forget the network first.
 
-1. В «Настройки → Wi-Fi» выберите сеть 2,4 ГГц и введите пароль этой сети.
-   Для автоматического получения адреса оставьте поле IP пустым.
-2. Сохраните настройки и вернитесь в домашнюю сеть. При успешном подключении
-   плата выключит `PowMR-Setup`.
-3. Откройте [powmr.local](http://powmr.local/). Если имя не разрешается,
-   посмотрите IP на странице NETWORK дисплея или в списке клиентов роутера.
-4. Откройте «Диагностика». Проверьте версию, объём Flash (4 194 304 байта)
-   и рост времени работы. Без инвертора значения `N/A` ожидаемы.
+## Connect to home Wi-Fi
 
-## Проверьте монитор без инвертора
+1. In **Settings → Wi-Fi**, choose a 2.4 GHz network and enter its password.
+   Leave the IP field blank for automatic addressing.
+2. Save and rejoin your home network. Once connected, the board turns off
+   `PowMR-Setup`.
+3. Open [powmr.local](http://powmr.local/). If the name does not resolve, find
+   the IP on the OLED NETWORK page or in your router’s client list.
+4. In **Diagnostics**, check the version, flash capacity (4,194,304 bytes), and
+   increasing uptime. Expect `N/A` readings without an inverter.
 
-В «Настройки → Тестовые сценарии» выберите «День» и сохраните настройку.
-После перезапуска в обзоре появятся тестовые значения, на OLED — `SIM`.
-Проверьте «Сеть» и «Блэкаут». В режиме симуляции обмен по UART отключён,
-история и идентификатор MQTT отделены от реального профиля.
+## Test without an inverter
 
-Для выхода выберите «Нет» и сохраните. Сценарий сохраняется после перезапуска.
-При заводских настройках передача в UART выключена. В сборке `diagnostic`
-активный опрос недоступен. Для опроса используйте `monitor`.
+In **Settings → Test scenarios**, select **Day** and save. After restart, check
+the sample readings on **Overview** and the `SIM` indicator on the OLED. Try
+**Grid** and **Blackout**. Simulation disables UART communication and uses
+separate history and MQTT identifiers.
 
-## Подключите инвертор и MQTT
+The board remembers the scenario across restarts. To exit, select **None** and
+save. UART transmission is off by default. Active polling requires `monitor`.
+The `diagnostic` image always listens passively.
 
-Перед подключением сверьте [схему и ревизию порта](HARDWARE.md).
-Не подключайте RS232 напрямую к GPIO ESP8266. Включайте опрос только после
-[проверки профиля](PROTOCOL.md#проверка-совместимости). Для проверки чтения
-не требуется запись настроек инвертора.
+## Connect the inverter and MQTT
 
-Для Home Assistant укажите адрес и порт брокера MQTT, учётные данные
-и префикс обнаружения. По умолчанию это `homeassistant`. После перезапуска
-проверьте карточку PowMR Inverter в интеграции MQTT. Состояние ESP и связь
-с инвертором отображаются отдельно. Подробнее в [описании MQTT](API.md#mqtt).
+Check the [module connections](HARDWARE.md) first. Never connect RS232 directly
+to ESP8266 GPIO pins. Enable polling only after
+[checking compatibility](PROTOCOL.md#check-compatibility). You can check
+readings without writing inverter settings.
 
-Используйте доверенную сеть. HTTP и MQTT передают данные без TLS.
-Не открывайте порты монитора в интернет.
+For Home Assistant, enter the MQTT broker address, port, credentials, and
+discovery prefix (default `homeassistant`). After restart, check the PowMR
+Inverter device in the MQTT integration. The ESP status and inverter link appear
+separately. See [MQTT](API.md#mqtt).
 
-## Если панель недоступна
+Use a trusted network. HTTP and MQTT operate without TLS. Keep the monitor’s
+ports closed to the internet.
 
-| Симптом | Действие |
+## Troubleshooting
+
+| Symptom | Action |
 |---|---|
-| Нет `PowMR-Setup` | Проверьте список клиентов роутера. При потере сохранённой сети подождите больше 30 секунд. |
-| HTTP 503 | Проверьте наличие LittleFS. На новой плате установите оба образа. На используемой плате сначала сохраните архив. |
-| Экран погас | Через минуту бездействия OLED выключается. Нажмите [кнопку D0](HARDWARE.md#кнопка-oled) или откройте панель. |
-| Забыли пароль | В USB-консоли на 115200 бод отправьте `RESET-ADMIN` с переводом строки. После перезапуска войдите как `admin` с заводским паролем и смените его. |
-| На старой плате остались прежние настройки | Обновление не стирает сектор настроек. Используйте сохранённый адрес и пароль. |
+| `PowMR-Setup` is missing | Check the router’s clients. Wait over 30 seconds after loss of the saved network. |
+| HTTP 503 | Check LittleFS. Install both images on a new board. Back up existing history first. |
+| Blank display | The OLED sleeps after a minute of inactivity. Press the [D0 button](HARDWARE.md#oled-button) or open the dashboard. |
+| Lost password | Send `RESET-ADMIN` followed by a newline in the USB console at 115200 baud. After restart, sign in as `admin` with the factory password and change it. |
+| Old settings remain | An update preserves the settings sector. Use the saved address and password. |

@@ -1,49 +1,52 @@
 # PowMr8266Monitor
 
-Локальный монитор для инвертора **PowMR POW-HVM4.2K-24V-E** на ESP8266.
-Плата показывает параметры сети, солнечных панелей, аккумулятора и нагрузки
-на OLED и в браузере. Веб-панель, графики и архив работают без облака.
+**EN** · [RU](docs/ru/README.md) · [UA](docs/uk/README.md)
 
-[Первый запуск](FIRST_START.md) · [Сборка и прошивка](BUILD.md) ·
-[Подключение](HARDWARE.md) · [Журнал изменений](CHANGELOG.md)
+Monitor a **PowMR POW-HVM4.2K-24V-E** inverter locally with an ESP8266. View
+grid, solar, battery, and load data on the OLED display or in your browser. The
+dashboard, charts, and history work without a cloud service.
 
-## С чего начать
+[First boot](FIRST_START.md) · [Build and flash](BUILD.md) ·
+[Wiring](HARDWARE.md) · [Changelog](CHANGELOG.md)
 
-1. Подготовьте плату ESP8266 с 4 МиБ Flash и USB-кабель для передачи данных.
-   Проект рассчитан на HW-364B с OLED SSD1306 128×64 и USB-UART CH340G.
-2. [Соберите образы и установите прошивку](BUILD.md) в Linux, macOS или
-   Windows. Для первой проверки подключите только USB.
-3. [Настройте Wi-Fi и проверьте симуляцию](FIRST_START.md).
-   Показания появятся даже без подключения инвертора.
-4. Перед работой с реальным оборудованием проверьте [интерфейс порта](HARDWARE.md)
-   и [совместимость протокола](PROTOCOL.md).
+## Get started
 
-## Возможности
+1. Use an ESP8266 board with 4 MiB of flash and a USB data cable. The target
+   board is an HW-364B with a 128×64 SSD1306 OLED and a CH340G USB-to-serial
+   adapter.
+2. [Build and flash the images](BUILD.md) on Linux, macOS, or Windows. Connect
+   only USB for the first test.
+3. [Set up Wi-Fi and run a simulation](FIRST_START.md). You can check the
+   readings with the inverter disconnected.
+4. Before connecting the inverter, check the [module connections](HARDWARE.md)
+   and [protocol compatibility](PROTOCOL.md).
 
-- Веб-панель на русском, украинском и английском языках, светлая и тёмная темы.
-- Минутный архив до семи суток в LittleFS, графики и экспорт CSV.
-- OLED с автопрокруткой, ручным переключением страниц и отключением экрана.
-- Пассивная диагностика UART и опрос WiFi-VM по Modbus RTU.
-- MQTT Device Discovery для Home Assistant с отдельным профилем симулятора.
-- Обновление приложения по USB и ArduinoOTA.
+## Features
 
-**Обновление работающего монитора.** Обычная прошивка меняет только
-приложение. Параметр `--install` также заменяет LittleFS и удаляет историю
-и счётчики с устройства. Используйте его для первой установки.
+- Web dashboard in English, Russian, and Ukrainian with light and dark themes.
+- Up to seven days of one-minute records in LittleFS, charts, and CSV export.
+- OLED with automatic or manual page switching and a screen timeout.
+- Passive UART diagnostics and WiFi-VM polling over Modbus RTU.
+- MQTT Device Discovery for Home Assistant with a separate simulator profile.
+- Application updates over USB and ArduinoOTA.
 
-## Документация
+**Updating an existing monitor?** A regular update writes only the application.
+Use `--install` for the first installation. It also replaces LittleFS and erases
+the history and counters on the device.
 
-| Задача | Руководство |
+## Documentation
+
+| Task | Guide |
 |---|---|
-| Выбрать образ, собрать и прошить ESP8266 | [Сборка и обновление](BUILD.md) |
-| Подключиться к точке доступа и проверить показания | [Первое включение](FIRST_START.md) |
-| Проверить RS232, OLED и кнопку | [Аппаратная часть](HARDWARE.md) |
-| Подключить Home Assistant или читать данные по HTTP | [API и MQTT](API.md) |
-| Разобраться в расчётах, хранении и экспорте | [История](HISTORY.md) |
-| Сверить регистры и формат кадров | [Протокол](PROTOCOL.md) |
-| Запустить тесты и симулятор в браузере | [Проверки](TESTING.md) |
-| Изучить совместимость и происхождение компонентов | [Источники](RESEARCH.md) и [лицензии зависимостей](licenses/) |
+| Choose an image, build it, and flash the board | [Build and update](BUILD.md) |
+| Join the setup network and check readings | [First boot](FIRST_START.md) |
+| Check RS232, the OLED, and the button | [Hardware](HARDWARE.md) |
+| Connect Home Assistant or read data over HTTP | [API and MQTT](API.md) |
+| Understand calculations, storage, and export | [History](HISTORY.md) |
+| Check registers and frame formats | [Protocol](PROTOCOL.md) |
+| Run tests and the browser simulator | [Testing](TESTING.md) |
+| Check compatibility and attribution | [Sources](RESEARCH.md) and [dependency licenses](licenses/) |
 
-Исходники прошивки находятся в [src](src/), ресурсы панели — в [data](data/).
-Настройки сети и брокера задаются на устройстве. Не добавляйте в репозиторий
-дампы Flash, сохранённые пароли и выгрузки истории.
+Find the firmware in [src](src/) and the dashboard assets in [data](data/).
+Configure the network and broker on the device. Keep flash dumps, passwords, and
+history exports out of the repository.

@@ -1,8 +1,13 @@
 # Changelog
 
+**EN** · [RU](docs/ru/CHANGELOG.md) · [UA](docs/uk/CHANGELOG.md) · [Home](README.md)
+
 ## [Unreleased]
 
 ### Added
+
+- English is now the default language for all guides. Each page links to its
+  Russian and Ukrainian versions.
 
 ### Changed
 
@@ -18,64 +23,60 @@
 
 ### Breaking changes
 
-- Изменён формат MQTT Discovery. Вместо отдельных объявлений датчиков
-  монитор публикует одно объявление устройства. При обновлении с 0.3.x
-  [перенесите прежние объявления](BUILD.md#перенос-mqtt-discovery).
-- Заменён числовой датчик `charging_calc` на бинарный `Battery charging`.
-  В автоматизациях используйте новый `entity_id` и состояния `on` и `off`.
+- MQTT Discovery now publishes a single device announcement for all sensors.
+  When upgrading from 0.3.x,
+  [migrate existing discovery messages](BUILD.md#mqtt-discovery-migration).
+- The `Battery charging` binary sensor replaces the numeric `charging_calc`
+  sensor. Update automations to use the new `entity_id` and states `on` and
+  `off`.
 
 ### Changed
 
-- Обновлены названия сущностей Home Assistant. Сохранены ключи JSON,
-  идентификатор устройства и `unique_id`. Наличие сети отображается
-  как бинарный датчик класса `power`.
-- Расчётные датчики импорта из сети теперь видны до первого измерения.
-  Отсутствующие данные не заменяются нулём.
+- Updated Home Assistant entity names. JSON keys, the device ID, and `unique_id`
+  remain stable. Grid presence uses a binary sensor of class `power`.
+- Estimated grid import sensors appear before the first reading. Missing values
+  stay unavailable.
 
 ### Added
 
-- Добавлены версия прошивки и ссылка на веб-панель в карточке устройства.
-- Добавлены [инструкции первого запуска](FIRST_START.md) и
-  [скрипты сборки и прошивки](BUILD.md) для Linux, macOS и Windows.
-  При первой установке скрипт сохраняет и проверяет полную копию Flash.
-  При обычном обновлении приложения он сохраняет историю на устройстве.
+- The device card shows the firmware version and a dashboard link.
+- Added a [first boot guide](FIRST_START.md) and
+  [build and flash scripts](BUILD.md) for Linux, macOS, and Windows. The
+  installer saves and verifies a full flash backup. Regular application updates
+  preserve history.
 
 ## [0.3.3] - 2026-12-17
 
 ### Fixed
 
-- Устранены перезагрузки ESP8266 при публикации данных MQTT и конфигурации
-  Home Assistant Discovery. Для перехода с 0.3.2 достаточно обновить
-  приложение. Веб-панель и формат архива не изменились.
+- Fixed ESP8266 restarts during MQTT data and Home Assistant Discovery
+  publication. From 0.3.2, update only the application. The dashboard and
+  archive format are unchanged.
 
 ### Added
 
-- Добавлено поле `min_free_stack` в [диагностику](API.md). Оно показывает
-  минимальный запас стека в байтах с момента запуска.
+- [Diagnostics](API.md) now report `min_free_stack`, the minimum free stack
+  space in bytes since boot.
 
 ## [0.3.2] - 2026-12-14
 
-При подключении к MQTT плата может перезагружаться. Для установки выберите
-версию 0.3.3 или новее.
+Connecting to MQTT may restart the board. Install 0.3.3 or later.
 
 ### Added
 
-- Добавлены расчётные мощность и энергия импорта из сети в MQTT и
-  Home Assistant Discovery. Условия расчёта описаны в
-  [справочнике API](API.md#расчётный-импорт-из-сети).
+- MQTT and Home Assistant Discovery now expose estimated grid import power and
+  energy. See the [calculation rules](API.md#estimated-grid-import).
 
-## Предыдущие версии
+## Earlier versions
 
 ### Added
 
-- Добавлены монитор ESP8266 с OLED, веб-панелью на трёх языках, настройкой
-  Wi-Fi, HTTP API, MQTT Discovery и обновлением по сети.
-- Добавлены пассивная диагностика, опрос WiFi-VM и шесть сценариев симуляции.
-- В версии 0.3.1 добавлена диагностика задержек основного цикла и последнего
-  этапа перед аварийной перезагрузкой.
+- ESP8266 monitor with OLED, a trilingual dashboard, Wi-Fi setup, HTTP API, MQTT
+  Discovery, and wireless updates.
+- Passive diagnostics, WiFi-VM polling, and six simulation scenarios.
+- Version 0.3.1 reports loop delays and the stage before a fault reset.
 
 ### Changed
 
-- В версии 0.3.0 изменены столбцы CSV и графиков. При импорте используйте
-  имена столбцов из заголовка. Монитор хранит до семи суток минутных записей
-  в [архиве LittleFS](HISTORY.md).
+- Version 0.3.0 changed CSV and chart columns. Import by column name.
+  [LittleFS history](HISTORY.md) holds up to seven days of minute records.

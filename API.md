@@ -1,211 +1,203 @@
-# Локальный API
+# Local API
 
-По умолчанию веб-панель и API доступны без входа. Для включения HTTP Digest
-передайте `webAuth=1` в POST /api/config. Значение `0` отключает проверку
-после перезапуска. При включённой проверке для входа используйте настроенное имя пользователя (по умолчанию `admin`) и пароль устройства.
-Браузер использует HTTP Digest. Для curl используйте `--digest -u admin`:
-curl запросит пароль интерактивно. Запросы изменения принимают
-application/x-www-form-urlencoded и заголовок `X-PowMR: 1`.
+**EN** · [RU](docs/ru/api.md) · [UA](docs/uk/api.md) · [Home](README.md)
 
-| Метод | Путь | Результат |
+The dashboard and API allow access without login by default. Set `webAuth=1` in
+`POST /api/config` to enable HTTP Digest. Set it to `0` to disable
+authentication after restart. Use the configured username (default `admin`) and
+device password. Browsers handle HTTP Digest. Use `--digest -u admin` with curl
+to prompt for the password. Send changes as `application/x-www-form-urlencoded`
+with the header `X-PowMR: 1`.
+
+| Method | Path | Result |
 |---|---|---|
 | GET | /api/state | build, fresh, scene, metrics, model, inverter_firmware |
-| GET | /api/diagnostics | UART, счётчики, последний кадр, RAM, RSSI, uptime, Flash, OTA, версия и обнаруженные GPIO OLED |
-| GET | /api/inverter | Текущие настройки и результат последней операции |
-| POST | /api/inverter | Запрос записи одного параметра с обязательным HTTP Digest |
-| GET | /api/config | Только несекретные поля настроек |
-| POST | /api/config | Сохранение изменений и отложенная перезагрузка |
-| GET | /api/networks | Асинхронное сканирование, pending и список до 16 SSID |
-| GET | /api/history | CSV для графика с параметрами from, to, resolution и fields |
-| POST | /api/time | unix для резервной синхронизации, sync=1 для перезапроса SNTP |
-| GET | /history.csv | Поток минутных строк, необязательные from и to в Unix UTC |
-| POST | /api/scene | Только в симуляторе, id от 0 до 5 |
+| GET | /api/diagnostics | UART, counters, last frame, RAM, RSSI, uptime, flash, OTA, version, and detected OLED GPIOs |
+| GET | /api/inverter | Current settings and last operation result |
+| POST | /api/inverter | Request a single setting change. HTTP Digest is mandatory. |
+| GET | /api/config | Nonsecret settings only |
+| POST | /api/config | Save changes and schedule a restart |
+| GET | /api/networks | Asynchronous scan, pending, and up to 16 SSIDs |
+| GET | /api/history | Chart CSV with from, to, resolution, and fields |
+| POST | /api/time | unix for fallback time sync, sync=1 to retry SNTP |
+| GET | /history.csv | Minute row stream with optional Unix UTC from and to |
+| POST | /api/scene | Simulator only, id from 0 to 5 |
 
 ```sh
 curl --digest -u admin http://powmr.local/api/state
 curl --digest -u admin http://powmr.local/history.csv -o history.csv
 ```
 
-В API null означает недоступное значение. Имена измерений, единицы и
-расчёты описаны в [протоколе](PROTOCOL.md). В CSV пропуск — пустая ячейка.
-Устаревшие данные снимаются после 10 с. Симуляция явно сообщает
-`build=simulation`. Диагностика сообщает время после ответа в миллисекундах,
-время работы в секундах, память в байтах, RSSI в dBm и последний сырой
-кадр в hex. Счётчики относятся к текущему запуску. Пустой `last_packet`
-означает, что кадр ещё не принят.
+Unavailable values appear as `null` in the API and empty cells in CSV. See
+[fields, units, and calculations](PROTOCOL.md). Readings expire after 10 s.
+Simulation reports `build=simulation`. Diagnostics report time since the last
+reply in milliseconds, uptime in seconds, memory in bytes, RSSI in dBm, and the
+last raw frame in hex. Counters cover the current boot. An empty `last_packet`
+means no frame has arrived.
 
-## Настройки
+## Configuration
 
-POST изменяет только переданные поля. `ssid`, `wifiPass`, `hostname`
-описывают клиент Wi-Fi. Пустой `ip` выбирает DHCP. Статический режим
-требует `ip`, `gateway`, `mask` и `dns` в IPv4. Для брокера используются
-`broker`, `mqttPort` (1–65535), `user`, `mqttPass` и `prefix`.
-Пустой broker отключает MQTT. Пустое секретное поле сохраняет прежний пароль.
-Для явной очистки используйте `clearWifiPass=1` или `clearMqttPass=1`.
-Поле `adminName` задаёт имя веб-пользователя длиной от 1 до 32 символов
-(латинские буквы, цифры, точка, дефис и подчёркивание). Частичный POST
-сохраняет настройки остальных секций. При уже запланированном перезапуске
-сервер возвращает 409 для повторного сохранения.
-Новый пароль `admin` принимает от 8 до 32 байт. Он вступает в силу при перезапуске.
+`POST /api/config` changes only submitted fields. Other sections retain their
+settings. A second save while a restart is pending returns 409.
 
-`baud` принимает 1200, 2400, 4800, 9600 или 19200. `slave` — 1–247.
-`poll=0` включает пассивное наблюдение. `poll=1` разрешает известный запрос
-чтения в рабочей сборке. При неверных настройках сервер возвращает 400,
-при отсутствии авторизации 401, обязательного заголовка 403, неизвестном
-маршруте 404, ошибке сохранения 500.
+- Wi-Fi uses `ssid`, `wifiPass`, and `hostname`. Leave `ip` empty for DHCP.
+  Static addressing requires IPv4 values for `ip`, `gateway`, `mask`, and `dns`.
+- MQTT uses `broker`, `mqttPort` (1–65535), `user`, `mqttPass`, and `prefix`. An
+  empty `broker` disables MQTT.
+- Blank password fields preserve saved passwords. Clear them with
+  `clearWifiPass=1` or `clearMqttPass=1`.
+- `adminName` accepts 1–32 Latin letters, digits, periods, hyphens, or
+  underscores. The new `admin` password takes 8–32 bytes and applies on restart.
+- `baud` accepts 1200, 2400, 4800, 9600, or 19200. `slave` accepts 1–247. Use
+  `poll=0` for passive listening or `poll=1` for the supported read request in
+  the main build.
 
-Поле `simulationMode` в GET/POST /api/config принимает 0 (нет, реальный
-инвертор), 1 (день), 2 (сеть) или 3 (блэкаут). Сохранение перезапускает
-устройство. Прежнее булево поле `simulationEnabled` поддерживается:
-0 отключает симуляцию, 1 сохраняет активный тестовый режим или выбирает день.
-При передаче обоих полей используется `simulationMode`. У старых настроек
-выключенный флажок соответствует «Нет», включённый — «День».
+The server returns 400 for invalid settings, 401 for missing authentication, 403
+for a missing required header, 404 for an unknown route, and 500 for a save
+failure.
 
-Поле `displayMode` в GET/POST /api/config принимает 0 (главный экран),
-1 (автопрокрутка раз в 10 с) или 2 (кнопка D0). После обновления со старой
-версии используется 1. Новый выбор применяется после сохранения и перезапуска.
+For GET and POST on `/api/config`, `simulationMode` accepts 0 (None, live
+inverter), 1 (Day), 2 (Grid), or 3 (Blackout). Saving restarts the board. Legacy
+`simulationEnabled` accepts 0 to disable simulation and 1 to keep the active
+scenario or select Day. If both fields appear, `simulationMode` wins. Old
+unchecked and checked settings map to None and Day respectively.
+
+`displayMode` accepts 0 (home only), 1 (auto-scroll every 10 s), or 2 (D0
+button) on the same endpoint. Older configurations default to 1 on upgrade.
+Changes apply after saving and restarting.
 
 ## MQTT
 
-Устройство подключается к заданному локальному брокеру по TCP. По умолчанию
-префикс содержит идентификатор чипа. Для симулятора добавляется /simulation.
+The monitor connects to the configured local broker over TCP. The default prefix
+contains the chip ID. Simulation appends `/simulation`.
 
-| Топик | Содержимое |
+| Topic | Payload |
 |---|---|
-| PREFIX/state | JSON только со свежими доступными полями, без retain |
-| PREFIX/availability | online/offline, retain, Last Will offline |
-| PREFIX/link | Связь с инвертором, online/offline, retain |
-| DISCOVERY/device/ID/config | Единое объявление устройства Home Assistant, retain |
+| PREFIX/state | JSON with fresh available fields only, no retain |
+| PREFIX/availability | online/offline, retained, Last Will offline |
+| PREFIX/link | Inverter link, online/offline, retained |
+| DISCOVERY/device/ID/config | Single retained Home Assistant device announcement |
 
-С версии 0.4.0 монитор использует MQTT Device Discovery. `DISCOVERY` задаёт
-поле `discoveryPrefix`, по умолчанию `homeassistant`. Идентификатор `ID`
-содержит `powmr-` и Chip ID в шестнадцатеричной форме. Симулятор добавляет
-суффикс `-sim`. Монитор отправляет одно объявление для активного профиля
-при подключении, изменении IP и получении `online` в `DISCOVERY/status`.
-При смене префикса он удаляет оба объявления устройства из старого префикса
-и ждёт подтверждения брокера. В карточке устройства доступны версия
-прошивки и адрес панели в локальной сети.
+Since 0.4.0, the monitor uses MQTT Device Discovery. `discoveryPrefix` sets
+`DISCOVERY` (default `homeassistant`). `ID` combines `powmr-` with the
+hexadecimal chip ID. Simulation adds `-sim`. The monitor announces the active
+profile upon connection, IP change, or receipt of `online` on
+`DISCOVERY/status`. When the prefix changes, it removes both announcements under
+the old prefix and waits for broker acknowledgment. The device card shows
+firmware version and local dashboard address.
 
-В обычном режиме объявляются 28 сущностей, в симуляторе — 32.
-Ключи в JSON и `unique_id` сохраняются независимо от отображаемых имён.
-Вместо числового датчика `charging_calc` используйте бинарный датчик
-`Battery charging` класса `battery_charging`. Состояние `on` соответствует
-положительному току заряда. Датчик `Grid presence` имеет класс `power`.
-При переходе с 0.3.x выполните [перенос объявлений](BUILD.md#перенос-mqtt-discovery).
+The live profile announces 28 entities and the simulator 32. JSON keys and
+`unique_id` stay stable across display name changes. Replace numeric
+`charging_calc` references with the `Battery charging` binary sensor of class
+`battery_charging`. Positive charging current gives `on`. `Grid presence` uses
+class `power`. For 0.3.x upgrades,
+[migrate discovery messages](BUILD.md#mqtt-discovery-migration).
 
-`PREFIX/availability` сообщает состояние ESP с retained Last Will.
-`PREFIX/link` отражает свежесть данных инвертора. RSSI, uptime и связь
-публикуются независимо от доступности телеметрии. Три накопительных датчика
-`load_energy`, `charge_energy`, `discharge_energy` используют кВт·ч,
-класс energy и total_increasing. В Energy Dashboard используйте энергию заряда
-и разряда для батареи, энергию нагрузки для индивидуального потребителя.
+`PREFIX/availability` reports ESP status with a retained Last Will.
+`PREFIX/link` tracks inverter data freshness. RSSI, uptime, and link status
+publish independently of telemetry. `load_energy`, `charge_energy`, and
+`discharge_energy` use kWh, `energy`, and `total_increasing`. In the Energy
+Dashboard, assign charge and discharge energy to the battery and load energy to
+an individual device.
 
-### Расчётный импорт из сети
+### Estimated grid import
 
-С версии 0.3.2 в `PREFIX/state` доступны два расчётных поля. В Discovery
-они относятся к тому же устройству PowMR и помечены словом «estimated».
+Since 0.3.2, `PREFIX/state` includes two estimates. Discovery labels them
+“estimated” on the same PowMR device.
 
-| Поле | Единица | Класс устройства | Класс состояния |
+| Field | Unit | Device class | State class |
 |---|---|---|---|
 | `grid_w_calc` | W | power | measurement |
 | `grid_energy_calc` | kWh | energy | total_increasing |
 
-При наличии сети монитор вычисляет
-`max(0, load_w + charge_w_calc − discharge_w_calc − pv_w)`. Оценка
-не учитывает потери преобразования и собственное потребление инвертора.
-При подтверждённом отсутствии сети мощность равна нулю. Если состояние
-сети неизвестно, данные устарели или для расчёта не хватает измерений,
-поле мощности отсутствует.
+With grid power available, the estimate is
+`max(0, load_w + charge_w_calc − discharge_w_calc − pv_w)`. It excludes
+conversion losses and inverter consumption. Confirmed grid absence gives zero
+power. The power field is omitted for unknown grid status, stale data, or
+missing inputs.
 
-Счётчик начинает отсчёт с первых валидных интервалов после установки.
-Он интегрирует мощность методом трапеций по последовательным измерениям
-с интервалом до 10 секунд, в том числе без связи с брокером. Монитор
-публикует только подтверждённую записью сумму. При потере связи с инвертором
-она сохраняется. Для импорта в Energy Dashboard выберите
-`Grid import energy (estimated)`, если вам подходит расчётная оценка.
+Starting with the first valid intervals after installation, the counter
+integrates consecutive power samples up to 10 seconds apart using the
+trapezoidal rule, even offline from the broker. Only committed totals publish.
+They survive inverter disconnection. In the Energy Dashboard, select
+`Grid import energy (estimated)` if an estimate suits your needs.
 
-При изменении суммы монитор сохраняет её раз в минуту, чередуя
-`/grid0.bin` и `/grid1.bin` с проверкой CRC. При обновлении панели
-сохраните эти файлы вместе с архивом. Симулятор использует отдельные
-`/sim-grid0.bin` и `/sim-grid1.bin`. При сбросе теряется только
-неподтверждённое приращение с последней успешной записи. Минутный архив
-и CSV не содержат этих двух полей.
+When the total changes, the monitor saves it once a minute, alternating between
+CRC-checked `/grid0.bin` and `/grid1.bin`. Preserve these files with the archive
+when updating the dashboard. Simulation uses `/sim-grid0.bin` and
+`/sim-grid1.bin`. A reset loses only the increment since the last successful
+write. Minute history and CSV exclude both estimated fields.
 
-## Запрос истории
+## Query history
 
-Границы `from` и `to` включительные, в секундах UTC. `fields` содержит
-имена колонок через запятую. `resolution` задаёт максимальное число групп
-(1–1024, по умолчанию 240). Например,
-`/api/history?from=1800000000&to=1800003600&resolution=120&fields=load_w,soc`.
-Первые поля результата — Unix-время и число минут. Для каждого параметра
-следуют среднее, минимум, максимум и число валидных минут. У одиночной точки
-время относится к минутной записи, у группы — к началу корзины. Пропущенное
-значение пустое. Два параллельных потока обслуживаются порциями в основном
-цикле. При занятом лимите сервер возвращает 503.
+`from` and `to` are inclusive UTC seconds. `fields` lists comma-separated
+columns. `resolution` limits the group count to 1–1024 (default 240).
 
-При `continuous=1` сервер разделяет группу, если между записями прошло
-больше 61 секунды или изменился набор доступных показаний из `fields`.
-Поле `unix_timestamp` указывает время первой записи группы, а последнее
-поле `last_timestamp` — время последней. Из-за разрывов число групп может
-превысить `resolution`. Режим не влияет на суточные суммы и экспорт CSV.
-В диагностике поле `reset_reason` показывает причину последнего запуска
-по данным ESP8266.
+`/api/history?from=1800000000&to=1800003600&resolution=120&fields=load_w,soc`
 
-Для суточных сумм используйте
-`/api/history?daily=1&fields=load_wh,charge_wh,discharge_wh,pv_w&from=1800000000&to=1800086400`.
-В этом режиме сервер группирует минуты по календарю Europe/Kyiv независимо
-от `resolution`. Для каждой группы он возвращает время первой записи минус
-одна секунда, число записей и поля `<имя>_sum`, `_low`, `_high`, `_count`.
-Время записи соответствует концу интервала, поэтому запись ровно в полночь
-относится к предыдущим суткам. Чтобы выбрать полные сутки, передайте в
-`from` полночь плюс секунду, а в `to` следующую полночь. Дни без записей
-в ответ не входят.
+Unix time and minute count come first. Each field then has a mean, minimum,
+maximum, and valid minute count. Single points use the minute timestamp and
+groups use the bucket start. Missing values stay blank. The main loop serves two
+concurrent streams in chunks. A busy server returns 503.
 
-С версии 0.3.0 набор полей CSV и графиков соответствует [формату v2](HISTORY.md).
-Читайте значения по заголовкам. Набор и порядок столбцов изменились.
-В `/api/diagnostics` добавлены `history_format`, `min_heap_since_boot`,
-`heap_fragmentation` и `max_free_block`. Для графика минимальной свободной
-памяти за каждую минуту используйте `fields=min_free_heap`.
+With `continuous=1`, gaps over 61 seconds or changes in available readings from
+`fields` split groups. `unix_timestamp` and the final `last_timestamp` identify
+the first and last records. Splits can exceed `resolution`. Daily totals and CSV
+export are unaffected. Diagnostics report the ESP8266 reset reason in
+`reset_reason`.
 
-С версии 0.3.1 в `/api/diagnostics` поле `max_loop_us` показывает
-максимальную длительность прохода основного цикла с момента запуска.
-`slowest_stage` и `max_stage_us` показывают этап с самой большой измеренной
-длительностью и время в микросекундах. Время ожидания системы входит
-в этап `yield`. Максимумы этапа и цикла могут относиться к разным проходам.
+Use this query for daily totals.
 
-После watchdog или исключения `last_fault_stage` показывает последнюю
-валидную отметку в RTC перед сбросом. При обычном запуске или отсутствии
-отметки значение равно `null`. Отметка указывает, где прервалось выполнение,
-но сама по себе не устанавливает причину сбоя.
+`/api/history?daily=1&fields=load_wh,charge_wh,discharge_wh,pv_w&from=1800000000&to=1800086400`
 
-С версии 0.3.3 поле `min_free_stack` в `GET /api/diagnostics` показывает,
-сколько байт стека основного цикла осталось неиспользованными с момента
-запуска. После перезагрузки измерение начинается заново.
+Daily mode groups minutes by the Europe/Kyiv calendar regardless of
+`resolution`. Each group returns the first timestamp minus one second, record
+count, and `<name>_sum`, `_low`, `_high`, and `_count` fields. Records mark
+interval ends, so midnight belongs to the previous day. For a full day, set
+`from` to midnight plus one second and `to` to the next midnight. Days without
+records are omitted.
 
-`/history.csv` экспортирует все исходные минуты или выбранный диапазон.
-Формат измерений, календарное время и поведение при сбое описаны
-в [истории](HISTORY.md). GET /api/state и /api/diagnostics возвращают
-`unix`, `last_sync` и `time_source`. Ноль во временном поле состояния
-означает отсутствие синхронизации.
+Since 0.3.0, CSV and chart columns follow [format v2](HISTORY.md). Column names
+and order changed, so import by header. `/api/diagnostics` includes
+`history_format`, `min_heap_since_boot`, `heap_fragmentation`, and
+`max_free_block`. Use `fields=min_free_heap` to chart minimum free memory per
+minute.
 
-## Настройки инвертора
+Since 0.3.1, `max_loop_us` in `/api/diagnostics` reports the longest loop since
+boot. `slowest_stage` and `max_stage_us` identify the longest measured stage and
+duration in microseconds. `yield` includes system wait time. Stage and loop
+maxima may come from different iterations.
 
-В ответе GET каждый элемент массива `settings` содержит текущее значение
-(`null` при отсутствии данных), минимум, максимум и шаг записи.
-Индекс соответствует строке таблицы.
+After a watchdog reset or exception, `last_fault_stage` shows the last valid RTC
+marker before reset. Normal boots and missing markers return `null`. The marker
+locates the interruption but cannot establish its cause.
 
-| Индекс | Настройка | Регистр записи |
+Since 0.3.3, `min_free_stack` in `GET /api/diagnostics` reports the minimum
+unused main loop stack in bytes since boot. Measurement restarts on reboot.
+
+`/history.csv` exports all raw minutes or a selected range. See
+[history](HISTORY.md) for measurement formats, calendar time, and recovery.
+`GET /api/state` and `/api/diagnostics` return `unix`, `last_sync`, and
+`time_source`. Zero in a state time field indicates no synchronization.
+
+## Inverter settings
+
+Each item in the `settings` array from `GET /api/inverter` contains the current
+value (`null` if unavailable), minimum, maximum, and write step. The index
+matches the table.
+
+| Index | Setting | Write register |
 |---|---|---|
-| 0 | Звуковая сигнализация | 5002 |
-| 1 | Сигнал при потере основного источника | 5007 |
-| 2 | Байпас при перегрузке | 5009 |
-| 3 | Источник заряда АКБ | 5017 |
-| 4 | Источник питания нагрузки | 5018 |
-| 5 | Общий лимит тока заряда | 5022 |
-| 6 | Лимит тока заряда от сети | 5024 |
+| 0 | Audible alarm | 5002 |
+| 1 | Alarm on loss of primary source | 5007 |
+| 2 | Overload bypass | 5009 |
+| 3 | Battery charging source | 5017 |
+| 4 | Load power source | 5018 |
+| 5 | Total charging current limit | 5022 |
+| 6 | Grid charging current limit | 5024 |
 
-POST принимает индекс `setting`, текущее значение `expected` и новое
-значение `value`. Ответ 202 означает постановку в очередь. Проверяйте
-`status` через GET. Значение `confirmed` означает совпадение при контрольном
-чтении, `changed` — изменение значения до записи, `unconfirmed` — отсутствие
-подтверждения. Поля `setting` и `target` относятся к последней операции.
+POST accepts index `setting`, current value `expected`, and new value `value`.
+HTTP 202 means queued. Check `status` via GET. `confirmed` means the readback
+matched, `changed` means the value changed before writing, and `unconfirmed`
+means confirmation is missing. `setting` and `target` refer to the latest
+operation.

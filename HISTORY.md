@@ -1,128 +1,122 @@
-# Недельная история и время
+# Seven-day history and time
 
-Монитор закрывает один интервал за 60 секунд непрерывной работы. Для физического
-профиля он принимает в статистику каждый новый проверенный ответ FC03 один раз.
-Период опроса — три секунды. После перезапуска начинается новый интервал.
+**EN** · [RU](docs/ru/history.md) · [UA](docs/uk/history.md) · [Home](README.md)
 
-## Формат v2 и обновление с v1
+The monitor closes an interval every 60 seconds of uninterrupted operation. In
+the live profile it counts each new verified FC03 reply once. Polling runs every
+three seconds. A restart begins a new interval.
 
-С версии 0.3.0 монитор пишет файлы `/h2-NN.bin`. LittleFS занимает
-1 024 000 байт по смещению 0x300000. В кольце 91 сегмент по 112 минут,
-включая один запасной сегмент. API возвращает до 10 080 последних минут.
-При достоверном UTC монитор исключает датированные записи старше семи суток.
-Симулятор использует отдельные файлы `/s2-NN.bin` и показывает до 192 минут.
+## Format v2 and upgrades from v1
 
-Одна запись занимает 69 байт. В ней 12 байт времени и номера сеанса,
-32 байта измерений, 12 байт приращений энергии, 11 байт диагностики и
-2 байта CRC16. Заголовок занимает 43 байта. Он хранит границу форматов,
-версию, номер первой записи, предыдущее время UTC, накопительные счётчики
-с маской доступности и CRC16. Заголовок и 112 записей занимают 7 771 байт
-в блоке размером 8 192 байта. Полезный объём недели составляет 695 520 байт.
-Под блоки основного кольца требуется до 745 472 байт.
+Since 0.3.0, the monitor writes `/h2-NN.bin` files. LittleFS occupies 1,024,000
+bytes at offset 0x300000. The ring has 91 segments of 112 minutes each,
+including one spare. The API returns up to 10,080 recent minutes. With valid
+UTC, the monitor excludes dated records older than seven days. The simulator
+uses separate `/s2-NN.bin` files and displays up to 192 minutes.
 
-Перед обновлением сохраните полный образ Flash и CSV. Обновите приложение
-и [файлы панели](BUILD.md), сохранив сегменты LittleFS. Прошивка читает
-сохранившиеся файлы v1 и продолжает счётчики с последней корректной минуты.
-В старых строках поля новой диагностики пусты. В API и CSV для обеих версий
-действует новый набор столбцов. Снятые с хранения параметры доступны в CSV,
-выгруженном до обновления. Монитор удаляет сегмент v1 после вытеснения
-последней его записи из кольца. Прошивка 0.2 не читает v2. При откате
-восстановите резервный образ целиком.
+Each 69-byte record uses 12 bytes for time and session ID, 32 for measurements,
+12 for energy increments, 11 for diagnostics, and 2 for CRC16. The 43-byte
+header stores the format boundary, version, first record number, previous UTC
+time, cumulative counters with an availability mask, and CRC16. A header and 112
+records use 7,771 bytes of an 8,192-byte block. A week of records uses 695,520
+bytes. The main ring needs up to 745,472 bytes of blocks.
 
-Монитор записывает завершённую минуту одним коммитом LittleFS, затем проверяет
-запись чтением. При старте он восстанавливает счётчики от последнего корректного
-заголовка, читает записи до первого неполного или повреждённого хвоста и при
-следующей записи заменяет этот хвост. Незавершённая минута при отключении питания
-теряется. Ошибка записи останавливает архивирование до перезапуска и увеличивает
-счётчик ошибок. Опрос, OLED и MQTT продолжают работу. Автоформатирование выключено.
+Before upgrading, save a full flash image and CSV export. Preserve LittleFS
+segments when updating the application and [dashboard files](BUILD.md). Firmware
+reads surviving v1 files and resumes counters from the last valid minute. New
+diagnostic fields stay blank in old rows. API and CSV use the new columns for
+both versions. Keep your earlier CSV for retired fields. The monitor deletes
+each v1 segment once its last record leaves the ring. Firmware 0.2 cannot read
+v2. Restore the entire backup to roll back.
 
-У прошивки до версии 0.2 история находилась только в RAM. Сохраните старый CSV
-перед перезагрузкой. Его uptime не определяет календарную дату. При обновлениях
-0.2 и новее OTA приложения сохраняет LittleFS. **Полная запись образа
-littlefs.bin заменяет архив**, поэтому перед заменой файлового образа выгрузите CSV.
+The monitor commits each completed minute to LittleFS once and reads it back to
+verify it. At startup it restores counters from the last valid header and reads
+records until the first incomplete or corrupt tail. The next write replaces that
+tail. Power loss discards the unfinished minute. A write error increments the
+error counter and stops archiving until restart. Polling, OLED, and MQTT
+continue. Automatic formatting is disabled.
 
-## Измерения
+Before 0.2, history lived only in RAM. Export CSV before restarting. Uptime
+alone cannot identify a calendar date. From 0.2 onward, application OTA
+preserves LittleFS. **Flashing `littlefs.bin` replaces the archive.** Export CSV
+first.
 
-В архиве остаются следующие 16 полей телеметрии.
+## Measurements
 
-| Группа | Поля |
+The archive stores 16 telemetry fields.
+
+| Group | Fields |
 |---|---|
-| Внешняя сеть | `grid_v`, `grid_hz` |
-| АКБ | `battery_v`, `charge_a`, `discharge_a`, `soc`, `charge_w_calc`, `discharge_w_calc`, `charging_calc` |
-| Нагрузка | `load_w`, `load_w_max`, `load_va`, `load_pct` |
-| Панели | `pv_w`, `pv_v`, `pv_a_calc` |
+| Grid | `grid_v`, `grid_hz` |
+| Battery | `battery_v`, `charge_a`, `discharge_a`, `soc`, `charge_w_calc`, `discharge_w_calc`, `charging_calc` |
+| Load | `load_w`, `load_w_max`, `load_va`, `load_pct` |
+| Solar | `pv_w`, `pv_v`, `pv_a_calc` |
 
-SOC берётся из последнего доступного ответа, для `load_w_max` сохраняется
-пик за минуту. Остальные поля содержат среднее по валидным ответам.
-При чтении архива `grid_present_calc` равен 1 при положительном среднем
-напряжении сети, 0 при нулевом и пуст при отсутствии измерений.
-Этот признак не показывает продолжительность наличия сети за минуту.
-Текущие показания и MQTT сохраняют прежние правила.
+State of charge (`soc`) uses the last available reply. `load_w_max` is the
+minute peak. Other fields average valid replies. In history, `grid_present_calc`
+is 1 for positive mean grid voltage, 0 for zero, and blank without samples. It
+cannot tell you how long grid power was present within that minute. Live
+readings and MQTT retain their own rules.
 
-## Диагностика
+## Diagnostics
 
-Раз в секунду монитор снимает показатели системы. Для завершённой минуты
-сохраняется последний замер и отдельно минимум свободной памяти. Краткие
-просадки между замерами и незавершённая минута перед сбросом могут не попасть
-в архив. `boot_id` обозначает сеанс с записанными минутами. Причина запуска
-описывает начало этого сеанса. Сброс до окончания первой минуты может
-не оставить записи.
+The monitor samples system metrics once a second. Each completed minute stores
+the last sample and minimum free memory. Brief dips and unfinished minutes may
+be missing. `boot_id` identifies a session with recorded minutes. Reset reason
+describes how that session began. Resets before the first minute ends may leave
+no record.
 
-| Поле | Значение |
+| Field | Meaning |
 |---|---|
-| `free_heap`, `min_free_heap`, `max_free_block` | Свободная память, её минутный минимум и размер крупнейшего свободного блока в байтах |
-| `heap_fragmentation` | Фрагментация в процентах |
-| `rssi` | Уровень Wi-Fi в дБм, пусто без подключения |
-| `uart_errors` | Сумма тайм-аутов, ошибок CRC, формата и исключений Modbus за минуту. Значение 254 означает 254 и более |
-| `mqtt_connected` | 1 при подключении и 0 при отключении на момент замера |
-| `reset_code` | 0 — питание, 1 — аппаратный watchdog, 2 — исключение, 3 — программный watchdog, 4 — программный сброс, 5 — пробуждение, 6 — внешний сброс |
+| `free_heap`, `min_free_heap`, `max_free_block` | Free memory, minute minimum, and largest free block in bytes |
+| `heap_fragmentation` | Fragmentation percentage |
+| `rssi` | Wi-Fi signal in dBm, blank when disconnected |
+| `uart_errors` | Timeouts, CRC and format errors, and Modbus exceptions per minute. 254 means 254 or more. |
+| `mqtt_connected` | 1 if connected at sampling time, otherwise 0 |
+| `reset_code` | 0 power on, 1 hardware watchdog, 2 exception, 3 software watchdog, 4 software reset, 5 wake, 6 external reset |
 
-## Энергия
+## Energy
 
-Расчётный ток АКБ равен току заряда минус ток разряда. Энергия нагрузки
-интегрирует активные ватты нагрузки. Для АКБ прошивка отдельно интегрирует
-произведения напряжения АКБ на измеренные токи заряда и разряда. Используется
-метод трапеций с фактическим интервалом между ответами и разделением трапеции
-на границе минут. Интервалы более 10 секунд пропускаются. Энергия за минуту
-в CSV выражена в Вт·ч, накопительные значения MQTT — в кВт·ч. Неполный интервал
-содержит энергию лишь за наблюдавшуюся часть.
+Battery current equals charge current minus discharge current. Load energy
+integrates active load power. Battery energy integrates battery voltage times
+each charge and discharge current separately. The trapezoidal rule uses actual
+reply intervals and splits at minute boundaries. Gaps over 10 seconds are
+skipped. CSV reports Wh per minute and MQTT reports cumulative kWh. Partial
+intervals include only observed energy.
 
-## Суточные итоги и потоки энергии
+## Daily totals and energy flows
 
-Панель показывает сегодня и вчера по времени Киева. Кнопка «7 дней»
-добавляет пять предыдущих дней. Итоги обновляются раз в пять минут.
-Нагрузка, заряд и разряд показывают сумму записанных Вт·ч, делённую на 1000.
-Оценка солнечной выработки в кВт·ч равна сумме минутных средних `pv_w`,
-делённой на 60 000. Каждая записанная минута имеет одинаковый вес, даже
-если измерения покрывают лишь её часть. Прочерк означает отсутствие данных.
+The dashboard shows today and yesterday in Kyiv time. Select **7 days** to add
+five earlier days. Totals refresh every five minutes. Load, charge, and
+discharge totals divide recorded Wh by 1,000. Estimated solar kWh equals the sum
+of minute averages of `pv_w` divided by 60,000. Each recorded minute carries
+equal weight, even with partial coverage. A dash indicates missing data.
 
-На схеме стрелка АКБ меняет направление по знаку расчётного тока.
-Линия сети показывает наличие напряжения. Входная активная мощность неизвестна.
-Обе панели можно скрыть в настройках плиток.
+The battery arrow follows the sign of calculated current. The grid line shows
+voltage presence. Active input power is unknown. You can hide both panels in
+tile settings.
 
-## Часы и выбор периода
+## Clock and time range
 
-Системные часы работают в UTC. Клиент SNTP запускается при подключении Wi-Fi
-и повторно после восстановления сети. Используются pool.ntp.org,
-time.cloudflare.com и time.google.com. Плата продолжает отсчёт от системного
-таймера при отсутствии сети. Браузер передаёт свои часы при первом открытии,
-если ESP ещё не знает времени. Кнопка синхронизации повторно запускает SNTP.
-После принятого NTP-ответа приоритет остаётся у NTP до перезапуска.
+The system clock uses UTC. The SNTP client starts on Wi-Fi connection and
+reconnection. It uses `pool.ntp.org`, `time.cloudflare.com`, and
+`time.google.com`. Offline, the board keeps time with its system timer. On first
+opening, the browser supplies time if the ESP lacks it. The sync button restarts
+SNTP. After a valid NTP reply, NTP takes precedence until reboot.
 
-Записи до первой синхронизации содержат uptime и номер сеанса. Привязка
-к UTC выполняется по часам этого сеанса. После перезапуска привязку можно
-восстановить, если сохранилась датированная минута того же сеанса. Если часы
-отступили за уже записанную метку, перекрывающиеся минуты экспортируются
-с пустой датой. Полный CSV включает недатированные строки в порядке записи.
-Для локального времени используется Europe/Kyiv с сезонным смещением.
+Before the first sync, records store uptime and session ID. The session clock
+anchors them to UTC. After restart, a dated minute from the same session can
+restore that anchor. If the clock moves backward past an existing timestamp,
+overlapping minutes export with blank dates. Full CSV includes undated rows in
+recording order. Local time uses Europe/Kyiv with seasonal offsets.
 
-Параметры графиков выбираются в «Настройках» и сохраняются в этом браузере.
-На «Обзоре» выберите период. Кнопки со стрелками перемещают окно,
-плюс и минус изменяют масштаб. Наведите курсор или коснитесь графика,
-чтобы увидеть показания за одно время на всех графиках. Стрелки клавиатуры
-перемещают курсор между точками. Выделите мышью интервал от двух минут,
-чтобы увеличить его. При широком диапазоне точка представляет среднее по группе минут,
-вертикальный отрезок — экстремумы. Для отдельной минутной точки увеличьте
-масштаб. CSV за период содержит исходные минутные строки. Время в полях
-произвольного диапазона вводится по Киеву. При осеннем повторе часа выбирается
-его первое вхождение. Через API оба вхождения доступны по Unix-времени.
+Choose charts in **Settings**. This browser remembers your selection. On
+**Overview**, select a period. Use arrows to pan and plus or minus to zoom.
+Hover or tap to see simultaneous readings across charts. Keyboard arrows move
+between points. Drag across at least two minutes to zoom in. At wide ranges,
+points show group means and vertical bars show extremes. Zoom in for minute
+values. Range CSV exports raw minutes.
+
+Enter custom times in Kyiv time. When an hour repeats in autumn, the dashboard
+chooses its first occurrence. Unix timestamps in the API let you select either
+occurrence.
