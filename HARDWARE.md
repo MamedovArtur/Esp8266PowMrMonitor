@@ -27,6 +27,7 @@ verify the pinout, voltage, polarity, and available current for your model.
 | — | `R1IN / RIN1` | — | `TX` (RS232) |
 
 Some MAX3232 boards label `T1IN` as `TTL-RX` and `R1OUT` as `TTL-TX`.
+On the RS232 side, `R1IN` may be labeled `RS232-RX` and `T1OUT` as `RS232-TX`.
 
 For passive listening, leave the converter’s RS232 transmitter disconnected.
 Power the board via MicroUSB for the first test.
