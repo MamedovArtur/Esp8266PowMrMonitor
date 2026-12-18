@@ -14,13 +14,13 @@ Check the USB-C cutout and mounting holes before printing.
 
 ## Wiring
 
-**Verify the RJ45 pinout for your inverter revision.** The pin numbers in
-the diagram are an example. Check the connector orientation and supply polarity
+**Verify the RJ45 pinout for your inverter revision.** The diagram shows
+the RJ45 pinout of the author’s inverter. Check the connector orientation and supply polarity
 before connecting the cable. The board label `3V` means 3.3 V. Set the MP1584
 output to 5 V and measure it before connecting `VIN`. Disconnect USB when
 using the MP1584.
 
-![ESP8266 wiring with MAX3232, MP1584, D0 button and an example RJ45 connector](docs/images/wiring.png)
+![ESP8266 wiring with MAX3232, MP1584, D0 button and the RJ45 pinout of the author’s inverter](docs/images/wiring.png)
 
 Use the inverter’s WiFi/RS232 interface through the MAX3232. Connect the
 inverter cable to the RS232 side of the converter. Never connect RS232 directly
