@@ -7,7 +7,7 @@ ESP8266. View grid, solar, battery, and load readings on the OLED or in your
 browser. The dashboard, charts, and history work without a cloud service.
 
 [First boot](FIRST_START.md) · [Build and flash](BUILD.md) ·
-[Wiring](HARDWARE.md) · [Changelog](CHANGELOG.md)
+[Wiring diagram](HARDWARE.md#wiring) · [Changelog](CHANGELOG.md)
 
 Hold the [D0 button](HARDWARE.md#oled-button) for five seconds to start Wi-Fi pairing.
 Viewing is open on the local network. Each save requires the settings password.
@@ -19,8 +19,9 @@ Viewing is open on the local network. Each save requires the settings password.
 ## Get started
 
 1. Use an ESP8266 board with 4 MiB of flash and a USB data cable. The target
-   board is an HW-364B with a 128×64 SSD1306 OLED and a CH340G USB-to-serial
+   board is an HW-364B (Micro-USB) with a 128×64 SSD1306 OLED and a CH340G USB-to-serial
    adapter.
+   [HW-364A (USB-C)](HARDWARE.md) is a possible alternative, pending testing.
 2. [Build and flash the images](BUILD.md) on Linux, macOS, or Windows. Connect
    only USB for the first test.
 3. [Set up Wi-Fi and run a simulation](FIRST_START.md). You can check the
