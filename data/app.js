@@ -157,7 +157,7 @@ words("swapPower swapHelp",
   "Swap apparent and active power|Swaps registers 4512 and 4513 for new readings. Check W and VA against the inverter display.");
 const language = ["ru", "uk", "en"];
 let pairing = false, passwordSet = false, expiresAt = 0;
-let lang = localStorage.lang || "ru",
+let lang = language.includes(localStorage.lang) ? localStorage.lang : "en",
   tab = "overview",
   state = null,
   busy = false;
