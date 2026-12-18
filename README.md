@@ -5,6 +5,7 @@
 Monitor PowMR inverters that use the **WiFi-VM protocol over RS232** with an
 ESP8266. View grid, solar, battery, and load readings on the OLED or in your
 browser. The dashboard, charts, and history work without a cloud service.
+**Home Assistant** automatically discovers the inverter and its sensors via MQTT Discovery.
 
 [Quick start](#quick-start) · [Wiring diagram](#wiring-diagram) ·
 [Inverter compatibility](#inverter-compatibility) · [Changelog](CHANGELOG.md)
