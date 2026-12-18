@@ -6,28 +6,123 @@ Monitor PowMR inverters that use the **WiFi-VM protocol over RS232** with an
 ESP8266. View grid, solar, battery, and load readings on the OLED or in your
 browser. The dashboard, charts, and history work without a cloud service.
 
-[First boot](FIRST_START.md) · [Build and flash](BUILD.md) ·
-[Wiring diagram](HARDWARE.md#wiring) · [Changelog](CHANGELOG.md)
-
-Hold the [D0 button](HARDWARE.md#oled-button) for five seconds to start Wi-Fi pairing.
-Viewing is open on the local network. Each save requires the settings password.
-
-[Inverter compatibility](#inverter-compatibility)
+[Quick start](#quick-start) · [Wiring diagram](#wiring-diagram) ·
+[Inverter compatibility](#inverter-compatibility) · [Changelog](CHANGELOG.md)
 
 ![PowMR dashboard with live readings, power flow, daily energy totals, and battery history](docs/images/dashboard.png)
 
-## Get started
+## Quick start
 
-1. Use an ESP8266 board with 4 MiB of flash and a USB data cable. The target
-   board is an HW-364B (Micro-USB) with a 128×64 SSD1306 OLED and a CH340G USB-to-serial
-   adapter.
-   [HW-364A (USB-C)](HARDWARE.md) is a possible alternative, pending testing.
-2. [Build and flash the images](BUILD.md) on Linux, macOS, or Windows. Connect
-   only USB for the first test.
-3. [Set up Wi-Fi and run a simulation](FIRST_START.md). You can check the
-   readings with the inverter disconnected.
-4. Before connecting the inverter, check the [module connections](HARDWARE.md)
-   and [protocol compatibility](PROTOCOL.md).
+### Parts
+
+- HW-364B (Micro-USB) with an ESP8266, 4 MiB flash, 128×64 SSD1306 OLED
+  and CH340G. The HW-364A (USB-C) remains untested.
+- **SP3232EEN** or **MAX3232** RS232 to UART module powered at 3.3 V.
+- Normally open momentary button, hookup wire, a cable for the WiFi-VM
+  port and a USB data cable.
+- MP1584 and a multimeter if using the inverter’s 12 V output. For USB
+  power, omit the MP1584 and all 12 V connections.
+
+### Wiring diagram
+
+**Verify the WiFi-VM (RS232) port and pinout for your revision.** The diagram
+shows the author’s inverter. Avoid Ethernet and RS485 ports. Disconnect power
+before soldering. Never connect RS232 directly to GPIO.
+
+**Leave 12 V and the MP1584 output disconnected until the bench test is complete.**
+
+![ESP8266 wiring with SP3232EEN, MP1584, D0 button and the RJ45 pinout of the author’s inverter](docs/images/wiring.png)
+
+The photo labeled MAX3232 shows the author’s SP3232EEN module. Connect the
+pins in each row. Use **D1 and D2** for data. The board’s TX and RX pins
+serve the USB adapter. The `3V` label means 3.3 V.
+
+| HW-364B / HW-364A | MAX3232 / SP3232 | MP1584 | Inverter |
+|---|---|---|---|
+| `3V3` | `VCC` | — | — |
+| `5V` / `VIN` | — | `OUT+` (5 V) | — |
+| — | — | `IN+` | `12V OUT` |
+| `GND` | `GND` | `GND` (`IN−`, `OUT−`) | `GND` |
+| `D1 / GPIO5` (TX) | `T1IN / DIN1 / TTL-RX` | — | — |
+| `D2 / GPIO4` (RX) | `R1OUT / ROUT1 / TTL-TX` | — | — |
+| — | `T1OUT / DOUT1 / RS232-TX` | — | `RX` (RS232) |
+| — | `R1IN / RIN1 / RS232-RX` | — | `TX` (RS232) |
+
+Wire the button between **D0 (GPIO16) and 3V3**. No external resistor is
+needed. Leave the inverter cable disconnected for now.
+
+### First installation
+
+Connect only the computer’s USB cable. Install Git and Python 3.10+ with
+`venv` and `pip`. The first build needs internet access. Clone the project
+and run the block for your OS in the same terminal.
+
+```sh
+git clone https://github.com/MamedovArtur/Esp8266PowMrMonitor.git PowMr8266Monitor
+cd PowMr8266Monitor
+```
+
+**Linux / macOS**
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+./scripts/build
+./scripts/flash --list
+```
+
+**Windows (PowerShell)**
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\scripts\build.cmd
+.\scripts\flash.cmd --list
+```
+
+Identify the CH340 port in the list. Close any serial monitor and substitute
+your port in one command below. **On an existing installation, `--install`
+replaces LittleFS and erases history and counters.** To preserve data, see
+the [upgrade guide](BUILD.md).
+
+| OS | First installation |
+|---|---|
+| Linux | `./scripts/flash --port /dev/ttyUSB0 --install` |
+| macOS | `./scripts/flash --port /dev/cu.usbserial-110 --install` |
+| Windows | `.\scripts\flash.cmd --port COM4 --install` |
+
+Type `INSTALL` when prompted. The installer backs up flash to `backups/`
+and writes the application (`monitor.bin`) and dashboard (`littlefs.bin`).
+Wait for `Flash verified. Board restarted.`
+
+### Wi-Fi and bench test
+
+1. Hold D0 for five seconds. Join **PowMR-Setup** and open
+   [192.168.4.1](http://192.168.4.1/). Pair in a trusted environment.
+   HTTP sends passwords in plain text.
+2. Enter your 2.4 GHz Wi-Fi network and password. Set a separate settings
+   password (8–32 UTF-8 bytes, excluding `00000000`), repeat it and save.
+3. Rejoin your home network. Open [powmr.local](http://powmr.local/) or the
+   IP address on the OLED NETWORK page. Viewing is open. Saving requires
+   the settings password. Expect `N/A` with the inverter disconnected.
+4. Select **Settings → Test scenarios → Day** and save. After restart, check
+   for readings and `SIM` on the OLED. Select **None** and save again.
+   Simulation disables inverter communication.
+
+### Connect the inverter
+
+1. Unplug USB. If using the MP1584, verify the 12 V supply polarity and current
+   rating. With the board disconnected, adjust and measure **5 V** at the
+   converter output. Cut power before wiring `OUT+` to the board’s 5 V input
+   (`VIN`) and `OUT−` to `GND`. Never apply 5 V to `3V3`.
+2. Connect RS232 and turn on one power source. Keep USB disconnected when
+   powering the board through the MP1584.
+3. Under **Settings → Device → RS232 profile**, select **Poll WiFi-VM profile**
+   and save. Defaults are 2400 baud, 8N1 and Modbus address 5. Leave model
+   detection on Auto for read-only operation.
+4. Check that **Successful requests** increases in Diagnostics. Compare voltages
+   and load with the inverter display. For missing replies, check that `SIM`
+   is off, then check common ground, TX/RX direction and Modbus settings.
 
 ## Inverter compatibility
 
